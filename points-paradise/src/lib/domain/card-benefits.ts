@@ -7,7 +7,7 @@
 import type { CardType } from './constants'
 
 /** When this list was last checked against public reporting (YYYY-MM-DD). */
-export const BENEFITS_CHECKED = '2026-11-23'
+export const BENEFITS_CHECKED = '2026-11-30'
 
 export interface CardBenefits {
   annualFeeUsd: number | null
@@ -51,16 +51,16 @@ export const CARD_BENEFITS: Partial<Record<CardType, CardBenefits>> = {
     earning: [
       { rate: '5×', what: 'Chase Travel purchases (flights, hotels, cars, vacation homes, cruises, activities)' },
       { rate: '3×', what: 'Dining, including eligible delivery and takeout' },
-      { rate: '3×', what: 'Gas and EV charging', isNew: true },
+      { rate: '3×', what: 'Gas and EV charging' },
       { rate: '3×', what: 'Select streaming' },
       { rate: '3×', what: 'Online groceries (not Walmart, Target or wholesale clubs)' },
       { rate: '2×', what: 'Other travel, including flights and hotels booked directly' },
       { rate: '1×', what: 'Everything else' },
     ],
     perks: [
-      { what: 'Up to $100 a year for hotels booked through Chase Travel (doubled from $50)', isNew: true },
-      { what: 'Up to $120 statement credit for Global Entry, TSA PreCheck or NEXUS', isNew: true },
-      { what: 'Apple TV free for a year when activated by December 31, 2026', isNew: true },
+      { what: 'Up to $100 a year for hotels booked through Chase Travel (doubled from $50)' },
+      { what: 'Up to $120 statement credit for Global Entry, TSA PreCheck or NEXUS' },
+      { what: 'Apple TV free for a year when activated by December 31, 2026' },
       { what: 'Trip delay, trip cancellation and baggage delay coverage when you pay with the card' },
     ],
     transfers: ['World of Hyatt is 4:3 (1,000 Chase points → 750 Hyatt points) since October 1, 2026. Other partners stay 1:1.', NEW_PARTNERS],
