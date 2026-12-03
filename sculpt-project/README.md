@@ -10,7 +10,7 @@ It is plain HTML, CSS and JavaScript. There is no backend, account, build step, 
 - **Locally:** run any static server from this folder, for example `python3 -m http.server 8000`, then open `http://localhost:8000/`.
   - Opening `index.html` directly from disk also works. In that mode the service worker (offline cache) is disabled, and some browsers block IndexedDB, which stores recipes and photos.
 - **Offline:** after the first online visit, the service worker (`sw.js`) caches the app shell. Your data is in localStorage and IndexedDB, not in the cache.
-- **Tests:** `node sculpt-project/tests/run-tests.js` runs 34 unit tests for the calculation modules (Node 18+).
+- **Tests:** `node sculpt-project/tests/run-tests.js` runs 38 unit tests for the calculation modules (Node 18+).
 
 ### Your cookbook recipes
 

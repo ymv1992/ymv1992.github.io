@@ -23,6 +23,14 @@
     });
   };
   Sh.dropImageCache = (id) => { if (imgUrls[id]) { URL.revokeObjectURL(imgUrls[id]); delete imgUrls[id]; } };
+  /** "5¼ servings", "½ serving". */
+  Sh.servingsNum = function (m) {
+    const w = Math.floor(m + 1e-9), fr = Math.round((m - w) * 4) / 4, sym = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[fr] || '';
+    return (w || !sym ? String(w) : '') + sym || U.fmt(m, 2);
+  };
+  Sh.servingsText = (m) => Sh.servingsNum(m) + ' serving' + (m <= 1 ? '' : 's');
+  /** The book's own serving size, e.g. "1 serving = 5 Bagel Bites". */
+  Sh.servingSizeNote = (r) => (r && r.servingSize ? '1 serving = ' + r.servingSize : '');
   Sh.macroLine = function (n, servings) {
     const k = servings || 1;
     if (!n || !Number.isFinite(n.kcal)) return '<span class="muted">nutrition missing</span>';
@@ -163,7 +171,7 @@
     const st = logged ? logged.status : null;
     const stLabel = { consumed: 'Eaten', partial: 'Partly eaten (' + Math.round((logged && logged.fraction || 0) * 100) + '%)', skipped: 'Skipped', replaced: 'Replaced' }[st] || 'Planned';
     return '<li class="plan-row st-' + (st || 'planned') + '"><div class="pr-main">' + (r ? '<a href="#/recipes/' + r.id + '">' + U.esc(name) + '</a>' : U.esc(name)) +
-      '<small>' + U.fmt(it.servings, 2) + ' serving' + (it.servings === 1 ? '' : 's') + ' · ' + (n ? Sh.macroLine(n) : '') + '</small></div>' +
+      '<small>' + Sh.servingsText(it.servings) + (r && r.servingSize ? ' (' + U.esc(Sh.servingSizeNote(r)) + ')' : '') + ' · ' + (n ? Sh.macroLine(n) : '') + '</small></div>' +
       '<span class="status-chip">' + stLabel + '</span><div class="pr-actions">' +
       (st ? '<button class="btn small ghost" data-action="plan-unlog" data-item="' + it.id + '" aria-label="Reset status of ' + U.attr(name) + '">' + UI.icon('undo') + '</button>' :
         '<button class="btn small" data-action="plan-status" data-status="consumed" data-item="' + it.id + '">' + UI.icon('check') + ' Eaten</button>' +
@@ -255,7 +263,7 @@
       body: '<p>Current: <b>' + U.esc(Sh.planItemName(f.item.id)) + '</b> ' + (cur ? Sh.macroLine(cur) : '') + '</p>' +
         '<label class="field"><span>Why are you swapping?</span><select data-change="replace-reason" data-item="' + f.item.id + '">' + Object.keys(D.REPLACE_REASONS).map((k) => '<option value="' + k + '"' + (k === reason ? ' selected' : '') + '>' + D.REPLACE_REASONS[k] + '</option>').join('') + '</select></label>' +
         '<p class="small muted">A temporary swap is not treated as a dislike — ratings only change when you rate a recipe.</p>' +
-        (alts.length ? '<ul class="alt-list">' + alts.map((a) => '<li><div><b>' + U.esc(a.recipe.name) + '</b><small>' + U.fmt(a.servings, 2) + ' serving(s) · ' + Sh.macroLine(a.n) + (a.note ? ' · ' + U.esc(a.note) : '') + ' · similarity ' + Math.round(a.sim * 100) + '%</small></div><button class="btn small primary" data-action="replace-apply" data-item="' + f.item.id + '" data-recipe="' + a.recipe.id + '" data-servings="' + a.servings + '" data-reason="' + reason + '">Use this</button></li>').join('') + '</ul>' : UI.empty('No eligible alternatives', 'No recipes passed your restrictions, ratings and cooldowns for this slot. Try another reason or add recipes.')) +
+        (alts.length ? '<ul class="alt-list">' + alts.map((a) => '<li><div><b>' + U.esc(a.recipe.name) + '</b><small>' + Sh.servingsText(a.servings) + ' · ' + Sh.macroLine(a.n) + (a.note ? ' · ' + U.esc(a.note) : '') + ' · similarity ' + Math.round(a.sim * 100) + '%</small></div><button class="btn small primary" data-action="replace-apply" data-item="' + f.item.id + '" data-recipe="' + a.recipe.id + '" data-servings="' + a.servings + '" data-reason="' + reason + '">Use this</button></li>').join('') + '</ul>' : UI.empty('No eligible alternatives', 'No recipes passed your restrictions, ratings and cooldowns for this slot. Try another reason or add recipes.')) +
         '<p><button class="btn small ghost" data-action="replace-manual" data-item="' + f.item.id + '">Pick any recipe manually…</button></p>' });
   };
   A['replace-reason'] = (el) => A['replace-meal']({ dataset: { item: el.dataset.item, reason: el.value } });

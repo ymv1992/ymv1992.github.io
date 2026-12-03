@@ -82,5 +82,23 @@ test('malformed backups are rejected without throwing', () => {
 });
 test('migration fills missing keys', () => { const s = Store.migrate({ schemaVersion: 1, profile: { age: 40 } }); assert.strictEqual(s.profile.age, 40); assert.ok(Array.isArray(s.foodLog)); assert.ok(s.settings.rotation.fav === 60); });
 
+console.log('Planner quality');
+test('cookbook titles are re-read for meal type', () => {
+  const c = (n, t) => Store.classifyMealTypes(n, t);
+  assert.deepStrictEqual(c('Pizza Bagel Bites', ['breakfast', 'dessert', 'snack']), ['snack']);
+  assert.deepStrictEqual(c('Mozzarella Sticks', ['lunch', 'dinner']), ['snack']);
+  assert.deepStrictEqual(c('Cheesy Garlic Waffle Breadsticks', ['breakfast']), ['snack']);
+  assert.ok(c('Everything Bagel Pizzas', ['breakfast', 'lunch', 'dinner']).indexOf('breakfast') < 0);
+  assert.ok(c('Chicken Tenders & Fries Meal', ['lunch', 'dinner']).indexOf('dinner') >= 0);
+  assert.ok(c('Protein Pancakes', ['breakfast']).indexOf('dessert') < 0);
+  assert.deepStrictEqual(c('Low Cal Bang Bang Sauce', ['component']), ['component']);
+});
+test('edited meal types are kept', () => { const r = Store.normalizeRecipe({ name: 'Pizza Bagel Bites', origin: 'pdf-import', typesEdited: true, mealTypes: ['breakfast'] }); assert.deepStrictEqual(r.mealTypes, ['breakfast']); });
+test('garbled book calories fall back to macro math', () => { const r = Store.normalizeRecipe({ name: 'X', origin: 'pdf-import', nutritionMode: 'manual', nutrition: { kcal: 5, p: 11, c: 18, f: 2 } }); assert.strictEqual(r.nutrition.kcal, 134); assert.ok(r.needsReview); });
+test('portions never exceed 3 servings and prefer ≤ 2', () => {
+  const tiny = { kcal: 86, p: 7 }; const m = SP.E.bestPortion(tiny, { kcal: 450, p: 35 }); assert.ok(m <= 3, 'got ' + m);
+  assert.strictEqual(SP.E.bestPortion({ kcal: 220, p: 17 }, { kcal: 450, p: 35 }), 2);
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

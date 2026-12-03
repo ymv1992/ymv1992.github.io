@@ -249,7 +249,9 @@
     ['name', 'cuisine', 'description', 'sourceUrl', 'cookbook', 'author', 'reheat', 'personalNotes', 'proteinSource', 'flavor', 'nutritionSource'].forEach((k) => { e[k] = (fd[k] || '').trim(); });
     ['prepMin', 'cookMin', 'servingWeightG', 'page', 'costPerServing', 'fridgeDays'].forEach((k) => { e[k] = U.num(fd[k]); });
     e.servings = U.num(fd.servings);
-    e.mealTypes = fd.mealTypes || []; e.tags = fd.tags || [];
+    const newTypes = fd.mealTypes || [];
+    if (newTypes.slice().sort().join() !== (e.mealTypes || []).slice().sort().join()) e.typesEdited = true;
+    e.mealTypes = newTypes; e.tags = fd.tags || [];
     e.traits = (fd.traits || '').split(',').map((x) => x.trim()).filter(Boolean); e.equipment = (fd.equipment || '').split(',').map((x) => x.trim()).filter(Boolean);
     e.instructions = (fd.instructions || '').split('\n').map((x) => x.trim()).filter(Boolean);
     e.nutritionMode = fd.nutritionMode || 'manual';

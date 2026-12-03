@@ -332,6 +332,7 @@ html[data-theme="dark"] .pitem.locked { background: #45263A; }
 .pi-ctrl { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
 .pi-ctrl .icon-btn.small { width: 1.6rem; height: 1.6rem; }
 .stepper { display: inline-flex; align-items: center; gap: .15rem; font-size: .8rem; font-weight: 600; }
+.stepper .sv-val { min-width: 5.2em; text-align: center; white-space: nowrap; }
 .pitem { flex-wrap: wrap; }
 .pi-ctrl { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; flex-basis: 100%; padding-left: 1.4rem; gap: .3rem; }
 .day-card footer { margin-top: auto; padding-top: .5rem; }
