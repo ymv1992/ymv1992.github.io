@@ -1,0 +1,3 @@
+# Private cookbook recipe packs are personal copies of copyrighted books — never commit them.
+sculpt-project/**/*pack*.json
+sculpt-project/private/

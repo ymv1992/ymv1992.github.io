@@ -1,0 +1,9 @@
+{
+  "name": "The Sculpt Project",
+  "short_name": "Sculpt",
+  "start_url": "./#/home",
+  "display": "standalone",
+  "background_color": "#FDF2F5",
+  "theme_color": "#FCE4EC",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
