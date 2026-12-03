@@ -1,5 +1,5 @@
 /* The Sculpt Project — offline cache for the app shell. User data lives in localStorage/IndexedDB, never here. */
-const CACHE = 'sculpt-v1';
+const CACHE = 'sculpt-v2';
 const SHELL = ['./', 'index.html', 'css/styles.css', 'manifest.webmanifest', 'icon.svg',
   'js/util.js', 'js/data.js', 'js/store.js', 'js/nutrition.js', 'js/engine.js', 'js/analytics.js', 'js/charts.js', 'js/ui.js', 'js/app.js',
   'js/views/shared.js', 'js/views/home.js', 'js/views/nutrition.js', 'js/views/recipes.js', 'js/views/menu.js', 'js/views/prep.js', 'js/views/grocery.js',
