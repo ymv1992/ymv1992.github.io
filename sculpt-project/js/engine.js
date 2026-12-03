@@ -311,7 +311,7 @@
     let autoTotal = 0;
     daySlots.forEach((slots, i) => slots.forEach((s) => { const locked = base && base.days[i] && (base.days[i].slots[s] || []).some((it) => it.locked); if (!locked) autoTotal++; }));
     const want = { fav: autoTotal * quotas.fav / 100, mid: autoTotal * quotas.mid / 100, fresh: autoTotal * quotas.fresh / 100 };
-    const got = { fav: 0, mid: 0, fresh: 0 };
+    const got = { fav: 0, mid: 0, fresh: 0 }; let repeats = 0;
     const usedCuisines = new Set(); const blockNames = { A: new Set(), B: new Set() };
     const dinnersUsed = new Set();
     const blockFirst = { A: {}, B: {} };
@@ -344,7 +344,7 @@
           const ctx0 = { date: date, slot: slot, dayType: dayType, commute: commute, block: block, weekStart: weekStart, mode: mode, lastUse: lastUse, allowRepeat: true, prepAhead: true };
           if (r && !usedToday.has(r.id) && !E.ineligible(r, Object.assign({}, ctx0, { lastUse: null }))) {
             day.slots[slot].push(E.newItem(r.id, E.bestPortion(N.recipeNutrition(r), slotTarget), { auto: true, why: 'Repeated within meal-prep block ' + block }));
-            recordUse(r, date, block); usedToday.add(r.id); return;
+            recordUse(r, date, block); usedToday.add(r.id); repeats++; return;
           }
         }
         const ctx = { date: date, slot: slot, dayType: dayType, commute: commute, block: block, weekStart: weekStart, mode: mode, lastUse: lastUse, consumption: consumption, pantryNames: pantryNames, blockNames: blockNames[block], usedCuisines: usedCuisines, target: slotTarget, weights: w, prepAhead: slot === 'lunch' };
@@ -377,7 +377,8 @@
       E.dayConflicts(day, target).forEach((msg) => plan.conflicts.push({ date: date, slot: null, msg: msg }));
       plan.days.push(day);
     });
-    plan.notes.push('Rotation mix requested: ' + quotas.fav + '% favorites / ' + quotas.mid + '% moderate / ' + quotas.fresh + '% new. Selected: ' + got.fav + ' / ' + got.mid + ' / ' + got.fresh + ' of ' + autoTotal + ' automatic slots' + (got.fav + got.mid + got.fresh < autoTotal ? ' (some slots had no eligible recipe)' : '') + '. When a group runs out, selections move to the other eligible groups; excluded recipes are never used.');
+    const picked = got.fav + got.mid + got.fresh; const unfilled = autoTotal - picked - repeats;
+    plan.notes.push('Rotation mix requested: ' + quotas.fav + '% favorites / ' + quotas.mid + '% moderate / ' + quotas.fresh + '% new. Selected: ' + got.fav + ' favorites / ' + got.mid + ' moderate / ' + got.fresh + ' new' + (repeats ? ', plus ' + repeats + ' intentional repeat' + (repeats === 1 ? '' : 's') + ' within prep blocks' : '') + ' (' + autoTotal + ' automatic slots' + (unfilled > 0 ? ', ' + unfilled + ' left empty — see planning notes' : '') + '). When a group has no eligible recipes, its slots go to the other groups; 1–2★ and excluded recipes are never used.' + (!got.fav && !got.mid ? ' You haven’t rated recipes yet, so everything counts as “new” — ratings unlock the favorites rotation.' : ''));
     return plan;
   };
   E.copyWeek = function (fromPlan, weekStart) {

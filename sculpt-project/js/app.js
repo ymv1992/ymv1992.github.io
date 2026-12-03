@@ -67,7 +67,7 @@
     side.innerHTML = App.NAV.map((n) => '<a href="#/' + n[0] + '" class="nav-link' + (App.route === n[0] ? ' active' : '') + '"' + (App.route === n[0] ? ' aria-current="page"' : '') + '>' + UI.icon(n[2]) + '<span>' + n[1] + '</span></a>').join('');
     const bottom = document.getElementById('bottomnav');
     const inMore = App.MOBILE.indexOf(App.route) < 0;
-    bottom.innerHTML = App.MOBILE.map((r) => { const n = App.NAV.find((x) => x[0] === r); return '<a href="#/' + r + '" class="' + (App.route === r ? 'active' : '') + '"' + (App.route === r ? ' aria-current="page"' : '') + '>' + UI.icon(n[2]) + '<span>' + n[1].split(' ')[0] + '</span></a>'; }).join('') +
+    bottom.innerHTML = App.MOBILE.map((r) => { const n = App.NAV.find((x) => x[0] === r); return '<a href="#/' + r + '" class="' + (App.route === r ? 'active' : '') + '"' + (App.route === r ? ' aria-current="page"' : '') + '>' + UI.icon(n[2]) + '<span>' + ({ home: 'Home', nutrition: 'Log', recipes: 'Recipes', menu: 'Menu' }[r] || n[1]) + '</span></a>'; }).join('') +
       '<button data-action="more-nav" class="' + (inMore ? 'active' : '') + '" aria-haspopup="dialog">' + UI.icon('menu') + '<span>More</span></button>';
   };
   App.render = function () {

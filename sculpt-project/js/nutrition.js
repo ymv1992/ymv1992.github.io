@@ -308,7 +308,8 @@
       if (n.p >= 25 && n.c >= 25) set.add('post-workout');
     }
     const eq = (r.equipment || []).join(' ');
-    if (!/oven|stovetop|air fryer|waffle|slow cooker|instant pot|microwave/.test(eq) && (r.equipment || []).length <= 1) set.add('no-cook');
+    const cookText = r.name + ' ' + (r.instructions || []).join(' ');
+    if (!/oven|stovetop|air fryer|waffle|slow cooker|instant pot|microwave|skillet|grill/.test(eq) && !/\b(bake[sd]?|baking|cook(ed|ing)?|roast(ed)?|fr(y|ied)|grill(ed)?|saut[eé]|simmer|boil|brown|sear|microwave|heat|toast(ed)?|preheat|air[- ]?fr|oven|skillet|pan|waffle)\b/i.test(cookText)) set.add('no-cook');
     if (r.storage && r.storage.microwave) set.add('microwave');
     if (r.storage && r.storage.portable) set.add('commute');
     if (r.freezer) set.add('freezer');

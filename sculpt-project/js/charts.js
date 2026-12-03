@@ -126,7 +126,7 @@
     const remaining = target - value;
     return '<figure class="ring' + (over ? ' over' : '') + '"><svg viewBox="0 0 100 100" role="img" aria-label="' + U.esc(label + ': ' + U.fmt(value) + ' of ' + U.fmt(target) + ' ' + unit) + '">' +
       '<circle cx="50" cy="50" r="' + r + '" class="ring-bg"/>' +
-      '<circle cx="50" cy="50" r="' + r + '" class="ring-fg" style="stroke:' + (color || 'var(--accent)') + ';stroke-dasharray:' + (c * shown).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>' +
+      '<circle cx="50" cy="50" r="' + r + '" class="ring-fg" style="' + (shown <= 0 ? 'opacity:0;' : '') + 'stroke:' + (color || 'var(--accent)') + ';stroke-dasharray:' + (c * shown).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>' +
       '<text x="50" y="47" class="ring-val">' + U.fmt(value) + '</text><text x="50" y="62" class="ring-sub">of ' + U.fmt(target) + unit + '</text></svg>' +
       '<figcaption><b>' + U.esc(label) + '</b><span>' + (remaining >= 0 ? U.fmt(remaining) + unit + ' left' : U.fmt(-remaining) + unit + ' over') + '</span></figcaption></figure>';
   };

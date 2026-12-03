@@ -256,15 +256,15 @@
     else {
       ARRAY_KEYS.forEach((k) => { if (s[k] !== undefined && !Array.isArray(s[k])) errors.push('"' + k + '" should be a list.'); });
       OBJECT_KEYS.forEach((k) => { if (s[k] !== undefined && (typeof s[k] !== 'object' || Array.isArray(s[k]))) errors.push('"' + k + '" should be an object.'); });
-      (s.foodLog || []).forEach((e, i) => { if (!e || !e.id || !U.parse(e.date)) { if (errors.length < 30) errors.push('Food log entry #' + (i + 1) + ' is missing an id or a valid date.'); } });
-      (s.measurements || []).forEach((m, i) => { if (!m || !U.parse(m.date)) { if (errors.length < 30) errors.push('Measurement #' + (i + 1) + ' has no valid date.'); } });
-      (s.targets || []).forEach((t, i) => { if (!t || !t.day || !t.day.lower) errors.push('Target set #' + (i + 1) + ' is incomplete.'); });
+      (Array.isArray(s.foodLog) ? s.foodLog : []).forEach((e, i) => { if (!e || !e.id || !U.parse(e.date)) { if (errors.length < 30) errors.push('Food log entry #' + (i + 1) + ' is missing an id or a valid date.'); } });
+      (Array.isArray(s.measurements) ? s.measurements : []).forEach((m, i) => { if (!m || !U.parse(m.date)) { if (errors.length < 30) errors.push('Measurement #' + (i + 1) + ' has no valid date.'); } });
+      (Array.isArray(s.targets) ? s.targets : []).forEach((t, i) => { if (!t || !t.day || !t.day.lower) errors.push('Target set #' + (i + 1) + ' is incomplete.'); });
     }
     if (obj.recipes !== undefined && !Array.isArray(obj.recipes)) errors.push('"recipes" should be a list.');
-    (obj.recipes || []).forEach((r, i) => { if (!r || !r.id || !r.name) { if (errors.length < 30) errors.push('Recipe #' + (i + 1) + ' is missing an id or a name.'); } });
+    (Array.isArray(obj.recipes) ? obj.recipes : []).forEach((r, i) => { if (!r || !r.id || !r.name) { if (errors.length < 30) errors.push('Recipe #' + (i + 1) + ' is missing an id or a name.'); } });
     const summary = s ? {
-      exportedAt: obj.exportedAt, recipes: (obj.recipes || []).length, foodLog: (s.foodLog || []).length, workouts: (s.workouts || []).length,
-      measurements: (s.measurements || []).length, recovery: (s.recovery || []).length, plans: Object.keys(s.plans || {}).length, images: (obj.recipeImages || []).length
+      exportedAt: obj.exportedAt, recipes: Array.isArray(obj.recipes) ? obj.recipes.length : 0, foodLog: Array.isArray(s.foodLog) ? s.foodLog.length : 0, workouts: Array.isArray(s.workouts) ? s.workouts.length : 0,
+      measurements: Array.isArray(s.measurements) ? s.measurements.length : 0, recovery: Array.isArray(s.recovery) ? s.recovery.length : 0, plans: s.plans && typeof s.plans === 'object' ? Object.keys(s.plans).length : 0, images: Array.isArray(obj.recipeImages) ? obj.recipeImages.length : 0
     } : null;
     return { ok: errors.length === 0, errors: errors, warnings: warnings, summary: summary };
   };

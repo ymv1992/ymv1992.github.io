@@ -89,7 +89,7 @@
     if (f === 'weight') { v = v === '' ? null : U.num(v); if (v === null && el.value.trim() !== '') return UI.toast('Weight must be a number (negative = assistance).', { type: 'warn' }); }
     else if (f === 'reps') { v = v === '' ? null : U.num(v); if (v !== null && (v < 0 || v > 600)) return UI.toast('Reps out of range.', { type: 'warn' }); }
     else v = v === '' ? null : +v;
-    SP.App.commit('Set', () => { const s = W(el.dataset.w).exercises[+el.dataset.i].sets[+el.dataset.k]; s[f] = v; if (f === 'reps' && v > 0 && !s.done) s.done = true; }, { render: f === 'reps' });
+    SP.App.commit('Set', () => { const s = W(el.dataset.w).exercises[+el.dataset.i].sets[+el.dataset.k]; s[f] = v; if (f === 'reps' && v > 0 && !s.done) s.done = true; }, { render: f !== 'weight' });
   };
   A['set-done'] = (el) => SP.App.commit('Set', () => { W(el.dataset.w).exercises[+el.dataset.i].sets[+el.dataset.k].done = el.checked; });
   A['set-add'] = (el) => SP.App.commit('Set added', () => { const ex = W(el.dataset.w).exercises[+el.dataset.i]; const l = ex.sets[ex.sets.length - 1]; ex.sets.push({ weight: l ? l.weight : null, reps: null, rir: null, done: false }); });

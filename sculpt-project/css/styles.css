@@ -209,8 +209,10 @@ html[data-theme="dark"] .badge { background: var(--surface-2); }
 .heat { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; max-width: 420px; }
 .heat i { aspect-ratio: 1; border-radius: 4px; background: var(--surface-2); }
 .heat i.ok { background: var(--sage); } .heat i.off { background: var(--rosy); } .heat i.none { background: var(--surface-2); }
-.mini-bars { display: flex; align-items: flex-end; gap: 4px; height: 40px; }
-.mini-bars i { flex: 1; background: var(--pink); border-radius: 4px 4px 0 0; min-height: 2px; }
+.mini-bars { display: flex; align-items: flex-end; gap: 6px; height: 64px; padding-top: 14px; }
+.mini-bars span { flex: 1; position: relative; background: linear-gradient(var(--rosy), var(--pink)); border-radius: 6px 6px 2px 2px; min-height: 4px; }
+.mini-bars span:last-child { background: linear-gradient(var(--rose), var(--rosy)); }
+.mini-bars i { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font: 600 .72rem var(--sans); color: var(--muted); }
 .legend { display: flex; flex-wrap: wrap; gap: .8rem; font-size: .8rem; color: var(--muted); margin-top: .3rem; }
 .legend i, .chart-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: .3rem; vertical-align: middle; }
 .chart-wrap { position: relative; }
@@ -330,7 +332,8 @@ html[data-theme="dark"] .pitem.locked { background: #45263A; }
 .pi-ctrl { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
 .pi-ctrl .icon-btn.small { width: 1.6rem; height: 1.6rem; }
 .stepper { display: inline-flex; align-items: center; gap: .15rem; font-size: .8rem; font-weight: 600; }
-.pi-ctrl { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; max-width: 9.5rem; }
+.pitem { flex-wrap: wrap; }
+.pi-ctrl { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; flex-basis: 100%; padding-left: 1.4rem; gap: .3rem; }
 .day-card footer { margin-top: auto; padding-top: .5rem; }
 
 /* ---------- prep & grocery ---------- */

@@ -224,7 +224,7 @@
     ['meat', /chicken|turkey|beef|steak|sirloin|pork|bacon|sausage|ham\b|shrimp|prawn|salmon|cod|tilapia|fish|pepperoni|meatball|jerky|topside|brisket|tenders/i],
     ['dairy', /egg|yogurt|milk|cheese|mozzarella|cheddar|parmesan|parmigiano|feta|cream|butter|cottage|skyr|provolone|laughing cow|tortilla|wrap|lavash|tofu|hummus/i],
     ['frozen', /frozen|ice\b|cauliflower rice|edamame|peas\b|corn\b|mixed veg/i],
-    ['produce', /lettuce|romaine|spinach|kale|cabbage|onion|garlic|ginger|pepper(?!oni| flakes|corn)|jalape|tomato|cucumber|zucchini|carrot|broccoli|cauliflower|mushroom|avocado|banana|apple|berr|lemon|lime|orange|mango|pineapple|cilantro|parsley|basil|dill|mint|potato|plantain|celery|squash|pumpkin(?! spice)|fruit|herb|scallion|green onion|pickle/i],
+    ['produce', /lettuce|romaine|spinach|kale|cabbage|onion|garlic|ginger|pepper(?!oni| flakes|corn)|jalape|tomato|cucumber|zucchini|carrot|broccoli|cauliflower|mushroom|avocado|banana|apple|berr|lemon|lime|orange|mango|pineapple|cilantro|parsley|basil|dill|mint|potato|plantain|celery|squash|pumpkin(?! spice)|\bfruit\b|fresh herb|\bherbs?\b|scallion|green onion|pickle/i],
     ['misc', /protein powder|whey|casein|vegan protein|collagen|creatine|cookie butter powder|pescience|flex brands|supplement/i],
     ['condiments', /salt|pepper flakes|black pepper|paprika|cumin|oregano|cinnamon|nutmeg|seasoning|spice|powder|sauce|sriracha|ketchup|mustard|mayo|vinegar|soy|gochujang|salsa|dressing|syrup|honey|extract|herbs|chili|chilli|adobo|sazon|marinade|paste/i],
     ['pantry', /.*/]
