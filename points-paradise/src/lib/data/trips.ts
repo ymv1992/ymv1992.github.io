@@ -327,6 +327,14 @@ export async function setTripItemDone(db: AppDb, userId: string, itemId: string,
   await db.update(tripItems).set({ done, updatedAt: now }).where(eq(tripItems.id, itemId))
 }
 
+/** Marks a plan as urgent (it stays on the trip) or clears the mark. Anyone with the share link sees it. */
+export async function setTripItemUrgent(db: AppDb, userId: string, itemId: string, urgent: boolean, now = new Date()): Promise<void> {
+  const found = await ownedItem(db, userId, itemId)
+  if (!found) return
+  await db.update(tripItems).set({ urgent, updatedAt: now }).where(eq(tripItems.id, itemId))
+  await touch(db, found.trip.id, now)
+}
+
 /** A trip's arrangement after a drag: every item exactly once, listed per day (null = ideas) in order. */
 export const tripLayoutSchema = z
   .array(z.object({ day: z.number().int().min(1).max(MAX_TRIP_DAYS).nullable(), ids: z.array(z.string().uuid()).max(MAX_ITEMS_PER_TRIP) }))

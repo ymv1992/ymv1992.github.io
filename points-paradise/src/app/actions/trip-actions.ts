@@ -25,6 +25,7 @@ import {
   deleteTripItem,
   getTrip,
   setTripItemDone,
+  setTripItemUrgent,
   setTripSharing,
   tripBookingInputSchema,
   tripInputSchema,
@@ -131,6 +132,13 @@ export async function setTripItemDoneAction(tripId: string, itemId: string, done
   const userId = await requireUserId()
   if (!uuid.safeParse(itemId).success || !uuid.safeParse(tripId).success) return
   await setTripItemDone(await getDb(), userId, itemId, done === true)
+  refresh(tripId)
+}
+
+export async function setTripItemUrgentAction(tripId: string, itemId: string, urgent: boolean): Promise<void> {
+  const userId = await requireUserId()
+  if (!uuid.safeParse(itemId).success || !uuid.safeParse(tripId).success) return
+  await setTripItemUrgent(await getDb(), userId, itemId, urgent === true)
   refresh(tripId)
 }
 

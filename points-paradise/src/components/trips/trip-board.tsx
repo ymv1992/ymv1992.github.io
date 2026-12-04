@@ -21,7 +21,7 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { arrangeTripAction, deleteTripItemAction, setTripItemDoneAction } from '@/app/actions/trip-actions'
+import { arrangeTripAction, deleteTripItemAction, setTripItemDoneAction, setTripItemUrgentAction } from '@/app/actions/trip-actions'
 import { isGoogleMapsLink } from '@/lib/places/google-maps-link'
 import { costLabel, type TripRate } from '@/lib/trips/money'
 import { TRIP_KIND_LABEL, dayHeading, itemMapsLink, type TripDayView, type TripItemView } from '@/lib/trips/shared'
@@ -30,6 +30,7 @@ import { cx } from '../ui'
 import { BookingPanel } from './booking-panel'
 import { hasPlaceMedia, PlaceMediaPanel, PlaceThumb } from './place-media'
 import { TripItemForm } from './trip-item-form'
+import { UrgentBadge } from './urgent-badge'
 
 const IDEAS = 'ideas'
 type Columns = Record<string, string[]>
@@ -70,6 +71,7 @@ export function TripBoard({
 }) {
   const [columns, setColumns] = useState<Columns>(() => buildColumns(days, items))
   const [done, setDone] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.id, i.done])))
+  const [urgent, setUrgent] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.id, i.urgent])))
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   const [activeId, setActiveId] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
@@ -174,6 +176,18 @@ export function TripBoard({
     })
   }
 
+  const toggleUrgent = (id: string, value: boolean) => {
+    setUrgent((u) => ({ ...u, [id]: value }))
+    startTransition(async () => {
+      try {
+        await setTripItemUrgentAction(tripId, id, value)
+      } catch {
+        setUrgent((u) => ({ ...u, [id]: !value }))
+        setError('Could not reach the site. The urgent mark was not saved.')
+      }
+    })
+  }
+
   const remove = (item: TripItemView) => {
     if (!window.confirm(`Remove "${item.title}" from this trip?`)) return
     setRemoved((r) => new Set(r).add(item.id))
@@ -205,7 +219,12 @@ export function TripBoard({
           {error}
         </p>
       )}
-      {total > 1 && <p className="mb-3 text-xs text-muted">Tip: grab the dotted handle to move things around (press and hold on a phone).</p>}
+      {total > 0 && (
+        <p className="mb-3 text-xs text-muted">
+          Tip: tap the <Icon name="flag" className="inline size-3.5 align-[-2px] text-danger" /> flag on anything urgent. It shows as staying on the trip when you share it.
+          {total > 1 && ' Grab the dotted handle to move things around (press and hold on a phone).'}
+        </p>
+      )}
       <DndContext id={`trip-board-${tripId}`} sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={onDragCancel}>
         <div className="space-y-5">
           {sections.map((s) => {
@@ -234,12 +253,14 @@ export function TripBoard({
                         key={id}
                         item={item}
                         done={!!done[id]}
+                        urgent={!!urgent[id]}
                         destination={destination}
                         rates={rates}
                         tripId={tripId}
                         date={s.day == null ? null : (days.find((d) => d.day === s.day)?.date ?? null)}
                         today={today}
                         onToggle={(v) => toggleDone(id, v)}
+                        onUrgent={(v) => toggleUrgent(id, v)}
                         onEdit={() => setEditing(id)}
                         onRemove={() => remove(item)}
                       />
@@ -259,7 +280,7 @@ export function TripBoard({
             )
           })}
         </div>
-        <DragOverlay>{active ? <ItemCard item={active} done={!!done[active.id]} destination={destination} rates={rates} date={null} today={today} overlay /> : null}</DragOverlay>
+        <DragOverlay>{active ? <ItemCard item={active} done={!!done[active.id]} urgent={!!urgent[active.id]} destination={destination} rates={rates} date={null} today={today} overlay /> : null}</DragOverlay>
       </DndContext>
     </div>
   )
@@ -280,12 +301,14 @@ function Column({ id, ids, children }: { id: string; ids: string[]; children: Re
 function SortableItem(props: {
   item: TripItemView
   done: boolean
+  urgent: boolean
   destination: string
   rates: Record<string, TripRate>
   tripId: string
   date: string | null
   today: string
   onToggle: (v: boolean) => void
+  onUrgent: (v: boolean) => void
   onEdit: () => void
   onRemove: () => void
 }) {
@@ -314,6 +337,7 @@ function SortableItem(props: {
 function ItemCard({
   item,
   done,
+  urgent,
   destination,
   rates,
   tripId,
@@ -322,11 +346,13 @@ function ItemCard({
   handle,
   overlay,
   onToggle,
+  onUrgent,
   onEdit,
   onRemove,
 }: {
   item: TripItemView
   done: boolean
+  urgent: boolean
   destination: string
   rates: Record<string, TripRate>
   tripId?: string
@@ -335,6 +361,7 @@ function ItemCard({
   handle?: React.ReactNode
   overlay?: boolean
   onToggle?: (v: boolean) => void
+  onUrgent?: (v: boolean) => void
   onEdit?: () => void
   onRemove?: () => void
 }) {
@@ -343,7 +370,7 @@ function ItemCard({
   const media = hasPlaceMedia(item) && !overlay
   const meta = [TRIP_KIND_LABEL[item.kind], item.points ? `${item.points.toLocaleString('en-US')} pts` : null, item.costAmount ? costLabel(item.costAmount, item.costCurrency, rates) : null].filter(Boolean)
   return (
-    <div className={cx('rounded-xl border border-line bg-bg p-2.5', overlay && 'shadow-lg ring-2 ring-primary/40')}>
+    <div className={cx('rounded-xl border bg-bg p-2.5', urgent ? 'border-danger/60' : 'border-line', overlay && 'shadow-lg ring-2 ring-primary/40')}>
       <div className="flex items-start gap-2">
         {handle ?? (
           <span className="-ml-1 p-1 text-faint">
@@ -355,6 +382,7 @@ function ItemCard({
           <p className={cx('text-sm', done && 'text-muted line-through')}>
             {item.time && <span className="tabular mr-1.5 text-muted">{item.time}</span>}
             <span className="font-semibold">{item.title}</span>
+            {urgent && <UrgentBadge />}
           </p>
           <p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted">
             <span>{meta.join(' · ')}</span>
@@ -388,6 +416,16 @@ function ItemCard({
         )}
         {!overlay && (
           <div className="flex shrink-0 gap-0.5">
+            <button
+              type="button"
+              onClick={() => onUrgent?.(!urgent)}
+              aria-pressed={urgent}
+              aria-label={urgent ? `Urgent: ${item.title} (tap to unmark)` : `Mark urgent: ${item.title}`}
+              title={urgent ? 'Urgent: staying on the trip. Tap to unmark.' : 'Mark urgent: it stays on the trip'}
+              className={cx('rounded-md p-1.5', urgent ? 'bg-danger-soft text-danger' : 'text-muted hover:bg-surface-2 hover:text-danger')}
+            >
+              <Icon name="flag" className="size-4" />
+            </button>
             <button type="button" onClick={onEdit} aria-label={`Edit ${item.title}`} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink">
               <Icon name="pencil" className="size-4" />
             </button>

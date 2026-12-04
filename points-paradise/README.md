@@ -488,6 +488,9 @@ touches `points-paradise/` (`.github/workflows/points-paradise-ci.yml`).
     that shows only that trip and isn't indexed by search engines. Stopping
     sharing turns the link off. The shared page and its PDF leave out
     confirmation numbers.
+  - **Urgent.** Tap the flag on any plan to mark it urgent. The trip, the
+    shared page and the PDF show it as "Urgent · staying on the trip".
+    Tap again to clear it.
   - **Booking details.** Open **Booking details** when adding or editing an
     item.
     - Every item except notes can hold a confirmation number.
@@ -613,6 +616,11 @@ touches `points-paradise/` (`.github/workflows/points-paradise-ci.yml`).
     page or the share link. The PDF uses the standard built-in fonts, so
     letters outside Western European alphabets print as "?" and emoji are
     left out.
+    - **Fill-in boxes.** Each day and the Ideas list end with three blank
+      lines, and there's a Notes box at the end. They're PDF form fields:
+      in Adobe Acrobat Reader (free), Apple Preview or a browser, anyone can
+      type in them, save, and send the file back. Fields are named like
+      `day-2-add-1`, `ideas-add-3` and `notes`.
 - **Positioning optimizer.** Full cost breakdown and separate-ticket
   warnings.
 - **Trip Architect.** Turns a plain-English request into plans that fit

@@ -8,6 +8,7 @@ import { isGoogleMapsLink } from '@/lib/places/google-maps-link'
 import { TRIP_KIND_LABEL, dayHeading, itemMapsLink, toItemView, type TripDayView } from '@/lib/trips/shared'
 import { BookingPanel } from '@/components/trips/booking-panel'
 import { hasPlaceMedia, PlaceMediaPanel, PlaceThumb } from '@/components/trips/place-media'
+import { UrgentBadge } from '@/components/trips/urgent-badge'
 import { Icon } from '@/components/icons'
 import { Card, buttonClass } from '@/components/ui'
 
@@ -44,7 +45,14 @@ export default async function SharedTripPage({ params }: { params: Promise<{ tok
           {Object.entries(totals.unconverted).map(([c, a]) => ` · plus ${formatMoney(a, c)}`)}
         </span>
       </div>
+      <p className="mt-2 text-xs text-muted">Want to add ideas? The PDF has blank boxes: open it in Adobe Acrobat Reader (free), type in them, save, and send it back.</p>
       {trip.notes && <p className="mt-4 text-sm whitespace-pre-line">{trip.notes}</p>}
+      {items.some((i) => i.urgent) && (
+        <p className="mt-4 flex items-center gap-2 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
+          <Icon name="flag" className="size-4 shrink-0" strokeWidth={2.5} />
+          Plans marked Urgent are set: they&rsquo;re staying on the trip.
+        </p>
+      )}
       <div className="mt-6 space-y-4">
         {sections.map((s) => (
           <Card key={s.key} className="p-4">
@@ -54,7 +62,7 @@ export default async function SharedTripPage({ params }: { params: Promise<{ tok
             ) : (
               <ul className="mt-2 space-y-2">
                 {s.list.map((i) => (
-                  <li key={i.id} className="rounded-xl border border-line bg-bg p-2.5">
+                  <li key={i.id} className={`rounded-xl border bg-bg p-2.5 ${i.urgent ? 'border-danger/60' : 'border-line'}`}>
                     <div className="flex items-start gap-3">
                       <span
                         aria-label={i.done ? 'Done' : 'Not done yet'}
@@ -66,6 +74,7 @@ export default async function SharedTripPage({ params }: { params: Promise<{ tok
                         <p className={i.done ? 'text-muted line-through' : ''}>
                           {i.time && <span className="tabular mr-1.5 text-muted">{i.time}</span>}
                           <span className="font-semibold">{i.title}</span>
+                          {i.urgent && <UrgentBadge long />}
                         </p>
                         <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted">
                           <span>{[TRIP_KIND_LABEL[i.kind], i.points ? `${points(i.points)} pts` : null, i.costAmount ? costLabel(i.costAmount, i.costCurrency, trip.rates) : null].filter(Boolean).join(' · ')}</span>

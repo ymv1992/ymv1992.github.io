@@ -28,6 +28,8 @@ export interface TripItemView {
   points: number | null
   notes: string | null
   done: boolean
+  /** A must-keep plan: it stays on the trip. */
+  urgent: boolean
   dealId: string | null
   lat: number | null
   lng: number | null
@@ -44,8 +46,8 @@ export interface TripDayView {
 }
 
 export function toItemView(row: TripItemView & Record<string, unknown>): TripItemView {
-  const { id, day, position, kind, title, time, place, url, costAmount, costCurrency, points, notes, done, dealId, lat, lng, mapSpan, photo, booking, city, countryCode } = row
-  return { id, day, position, kind, title, time, place, url, costAmount, costCurrency, points, notes, done, dealId, lat, lng, mapSpan, photo, booking: booking ?? null, city: city ?? null, countryCode: countryCode ?? null }
+  const { id, day, position, kind, title, time, place, url, costAmount, costCurrency, points, notes, done, urgent, dealId, lat, lng, mapSpan, photo, booking, city, countryCode } = row
+  return { id, day, position, kind, title, time, place, url, costAmount, costCurrency, points, notes, done, urgent: urgent === true, dealId, lat, lng, mapSpan, photo, booking: booking ?? null, city: city ?? null, countryCode: countryCode ?? null }
 }
 
 /** "Day 2 · Sat, Dec 5" (fixed to UTC so server and browser agree). */
