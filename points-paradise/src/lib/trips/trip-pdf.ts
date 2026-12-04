@@ -10,6 +10,10 @@ const INK = rgb(0.11, 0.13, 0.17)
 const MUTED = rgb(0.42, 0.45, 0.5)
 const ACCENT = rgb(0.18, 0.43, 0.42)
 const RULE = rgb(0.85, 0.85, 0.82)
+const DANGER = rgb(0.66, 0.28, 0.23)
+const FIELD_BG = rgb(0.98, 0.97, 0.94)
+/** Blank fill-in lines under each day and under Ideas. */
+const BLANK_ROWS = 3
 
 /** Characters the built-in PDF fonts lack, swapped for close equivalents. */
 const FALLBACKS: Record<string, string> = { '→': '->', '←': '<-', '✓': 'v', '✔': 'v', '★': '*', '☆': '*', '≈': '~', '\t': ' ' }
@@ -150,6 +154,31 @@ class Writer {
     return this.y
   }
 
+  /** A "+" and an empty line to type on: a fill-in field in Adobe Acrobat Reader and most PDF apps. */
+  blankRow(name: string) {
+    const height = 18
+    this.ensure(height + 6)
+    const top = this.y
+    this.page.drawText('+', { x: MARGIN + 1.5, y: top - 13, size: 11, font: this.regular, color: MUTED })
+    const x = MARGIN + 18
+    this.field(name, { x, y: top - height, width: PAGE.width - MARGIN - x, height })
+    this.y -= height + 6
+  }
+
+  /** A larger fill-in box that takes several lines of text. */
+  blankBox(name: string, height: number) {
+    this.ensure(height + 6)
+    this.field(name, { x: MARGIN, y: this.y - height, width: CONTENT_WIDTH, height }, true)
+    this.y -= height + 6
+  }
+
+  private field(name: string, at: { x: number; y: number; width: number; height: number }, multiline = false) {
+    const field = this.doc.getForm().createTextField(name)
+    if (multiline) field.enableMultiline()
+    field.addToPage(this.page, { ...at, font: this.regular, textColor: INK, borderColor: MUTED, borderWidth: 0.6, backgroundColor: FIELD_BG })
+    field.setFontSize(10)
+  }
+
   footer(label: string) {
     const total = this.pages.length
     this.pages.forEach((p, i) => {
@@ -169,10 +198,11 @@ function itemBlock(w: Writer, item: TripItemRow, rates: Record<string, TripRate>
     .filter(Boolean)
     .join(' · ')
   // Keep the title and its first details together on one page.
-  w.ensure(32)
+  w.ensure(item.urgent ? 44 : 32)
+  const x = MARGIN + 18
+  if (item.urgent) w.text('URGENT · STAYING ON THE TRIP', { font: 'bold', size: 8, color: DANGER, x, leading: 11 })
   const top = w.cursor
   w.checkbox(item.done, top)
-  const x = MARGIN + 18
   w.text(item.time ? `${item.time}   ${item.title}` : item.title, { font: 'bold', size: 11, x })
   if (meta) w.text(meta, { size: 9.5, color: MUTED, x })
   if (item.url) w.text(item.url, { size: 8.5, color: ACCENT, x })
@@ -182,7 +212,14 @@ function itemBlock(w: Writer, item: TripItemRow, rates: Record<string, TripRate>
   w.gap(6)
 }
 
-/** A printable itinerary: trip details, each day with its plans (and tick boxes), then unscheduled ideas. */
+/** A few blank lines to add plans on, named like "day-2-add-1" so filled-in copies stay readable. */
+function blankRows(w: Writer, prefix: string) {
+  w.gap(4)
+  w.text('Add more:', { size: 8.5, color: MUTED, x: MARGIN + 18, leading: 12 })
+  for (let n = 1; n <= BLANK_ROWS; n++) w.blankRow(`${prefix}-add-${n}`)
+}
+
+/** A printable itinerary: trip details, each day with its plans (tick boxes, urgent marks, then blank fill-in lines), unscheduled ideas, and a notes box. */
 export async function buildTripPdf(trip: TripRow, items: TripItemRow[], now = new Date(), opts: { hideConfirmation?: boolean } = {}): Promise<Uint8Array> {
   const hide = opts.hideConfirmation ?? false
   const doc = await PDFDocument.create()
@@ -190,9 +227,11 @@ export async function buildTripPdf(trip: TripRow, items: TripItemRow[], now = ne
   doc.setCreator('Points & Paradise')
   doc.setProducer('Points & Paradise')
   doc.setCreationDate(now)
-  const w = new Writer(doc, await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold))
+  const regular = await doc.embedFont(StandardFonts.Helvetica)
+  const w = new Writer(doc, regular, await doc.embedFont(StandardFonts.HelveticaBold))
   const days = tripDayCount(trip)
   const totals = tripTotals(items, trip.rates)
+  const urgent = items.filter((i) => i.urgent).length
 
   w.text(trip.name, { font: 'bold', size: 20, leading: 26 })
   const when = trip.startDate && trip.endDate ? `${dayLabel(trip.startDate)} to ${dayLabel(trip.endDate)}` : `${days} day${days === 1 ? '' : 's'}, dates not set`
@@ -200,6 +239,7 @@ export async function buildTripPdf(trip: TripRow, items: TripItemRow[], now = ne
   const sums = [
     `${totals.items} thing${totals.items === 1 ? '' : 's'} planned`,
     totals.done ? `${totals.done} done` : null,
+    urgent ? `${urgent} urgent` : null,
     totals.points ? `${totals.points.toLocaleString('en-US')} points used` : null,
     totals.cashUsd ? `${formatUsd(totals.cashUsd)} cash` : null,
     ...Object.entries(totals.unconverted).map(([c, a]) => `plus ${formatMoney(a, c, { code: true })} (no rate yet)`),
@@ -211,6 +251,9 @@ export async function buildTripPdf(trip: TripRow, items: TripItemRow[], now = ne
     w.gap(6)
     w.text(trip.notes, { size: 10 })
   }
+  w.gap(6)
+  if (urgent) w.text('Plans marked URGENT are set: they are staying on the trip.', { font: 'bold', size: 9.5, color: DANGER })
+  w.text('The empty boxes are for adding your own plans. Open this PDF in Adobe Acrobat Reader (free) to type in them, then save it and send it back.', { size: 9, color: MUTED })
   w.gap(10)
 
   for (let day = 1; day <= days; day++) {
@@ -221,17 +264,25 @@ export async function buildTripPdf(trip: TripRow, items: TripItemRow[], now = ne
     const list = items.filter((i) => i.day === day)
     if (!list.length) w.text('Nothing planned yet.', { size: 9.5, color: MUTED })
     for (const item of list) itemBlock(w, item, trip.rates, date, hide)
+    blankRows(w, `day-${day}`)
     w.gap(8)
   }
 
-  const ideas = items.filter((i) => i.day == null)
-  if (ideas.length) {
-    w.ensure(48)
-    w.text('Ideas (not on a day yet)', { font: 'bold', size: 13, leading: 20 })
-    w.rule()
-    for (const item of ideas) itemBlock(w, item, trip.rates, null, hide)
-  }
+  w.ensure(48)
+  w.text('Ideas (not on a day yet)', { font: 'bold', size: 13, leading: 20 })
+  w.rule()
+  for (const item of items.filter((i) => i.day == null)) itemBlock(w, item, trip.rates, null, hide)
+  blankRows(w, 'ideas')
+  w.gap(8)
 
+  w.ensure(130)
+  w.text('Notes', { font: 'bold', size: 13, leading: 20 })
+  w.rule()
+  w.gap(4)
+  w.blankBox('notes', 96)
+
+  // Draw every fill-in box with the font already in the file, rather than embedding another copy.
+  doc.getForm().updateFieldAppearances(regular)
   w.footer(`${trip.name} · made with Points & Paradise on ${now.toISOString().slice(0, 10)}`)
   return doc.save()
 }

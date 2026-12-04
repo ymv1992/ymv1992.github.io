@@ -20,6 +20,7 @@ const it_ = (p: Partial<TripItemView>): TripItemView => ({
   points: null,
   notes: null,
   done: false,
+  urgent: false,
   dealId: null,
   lat: null,
   lng: null,

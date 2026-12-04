@@ -492,6 +492,8 @@ export const tripItems = pgTable(
     points: integer('points'),
     notes: text('notes'),
     done: boolean('done').notNull().default(false),
+    /** Marked urgent by the owner: a must-keep plan that stays on the trip. Shown on the share page and PDF. */
+    urgent: boolean('urgent').notNull().default(false),
     dealId: uuid('deal_id').references(() => deals.id, { onDelete: 'set null' }),
     /** Where the place is, from a Google Maps link or a place search. */
     lat: doublePrecision('lat'),

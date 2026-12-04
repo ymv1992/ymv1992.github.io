@@ -18,6 +18,7 @@ import {
   getSharedTrip,
   getTrip,
   setTripItemDone,
+  setTripItemUrgent,
   setTripSharing,
   tripDayCount,
   tripInputSchema,
@@ -31,6 +32,7 @@ import {
 } from '@/lib/data/trips'
 import { buildTripPdf } from '@/lib/trips/trip-pdf'
 import { NOW } from '../fixtures'
+import { pdfHex, pdfStreams } from '../pdf-text'
 import { createTestDb } from '../test-db'
 
 let db: AppDb
@@ -121,10 +123,12 @@ describe('items', () => {
     expect((await arrangeTrip(db, otherId, id, [{ day: 2, ids: [a.id] }])).ok).toBe(false)
     await deleteTripItem(db, otherId, a.id)
     await setTripItemDone(db, otherId, a.id, true)
+    await setTripItemUrgent(db, otherId, a.id, true)
     await deleteTrip(db, otherId, id)
     const t = (await getTrip(db, userId, id))!
     expect(t.items).toHaveLength(1)
     expect(t.items[0]!.done).toBe(false)
+    expect(t.items[0]!.urgent).toBe(false)
   })
 })
 
@@ -140,6 +144,21 @@ describe('sharing', () => {
     await setTripSharing(db, userId, id, false)
     expect(await getSharedTrip(db, token!)).toBeNull()
     expect(await getSharedTrip(db, "' or 1=1 --")).toBeNull()
+  })
+
+  it('shows which plans the owner marked urgent', async () => {
+    const id = await createTrip(db, userId, trip({ name: 'Urgent' }))
+    const a = await addTripItem(db, userId, id, item('Flight in', { day: 1 }))
+    await addTripItem(db, userId, id, item('Maybe a hike', { day: 2 }))
+    if (!a.ok) throw new Error('add failed')
+    await setTripItemUrgent(db, userId, a.id, true)
+    const token = (await setTripSharing(db, userId, id, true))!
+    expect((await getSharedTrip(db, token))?.items.map((i) => [i.title, i.urgent])).toEqual([
+      ['Flight in', true],
+      ['Maybe a hike', false],
+    ])
+    await setTripItemUrgent(db, userId, a.id, false)
+    expect((await getSharedTrip(db, token))?.items.every((i) => !i.urgent)).toBe(true)
   })
 })
 
@@ -210,5 +229,36 @@ describe('PDF itinerary', () => {
     const doc = await PDFDocument.load(bytes)
     expect(doc.getPageCount()).toBeGreaterThan(3)
     expect(doc.getTitle()).toBe('Japan → Maui ✈️ itinerary')
+  })
+
+  it('marks urgent plans, and has blank boxes a friend can type in and save', async () => {
+    const id = await createTrip(db, userId, trip({ name: 'Fill in', startDate: '2026-12-04', endDate: '2026-12-05' }))
+    const a = await addTripItem(db, userId, id, item('Fly to Maui', { day: 1 }))
+    await addTripItem(db, userId, id, item('Snorkel', { day: 2 }))
+    if (!a.ok) throw new Error('add failed')
+    const pdf = async () => {
+      const t = (await getTrip(db, userId, id))!
+      return buildTripPdf(t.trip, t.items, NOW, { hideConfirmation: true })
+    }
+    const plain = await pdf()
+    expect(pdfStreams(plain)).not.toContain(pdfHex('URGENT'))
+    await setTripItemUrgent(db, userId, a.id, true)
+    const bytes = await pdf()
+    expect(pdfStreams(bytes)).toContain(pdfHex('URGENT · STAYING ON THE TRIP'))
+    expect(pdfStreams(bytes)).toContain(pdfHex('Plans marked URGENT are set'))
+
+    const form = (await PDFDocument.load(bytes)).getForm()
+    const blanks = (prefix: string) => [1, 2, 3].map((n) => `${prefix}-add-${n}`)
+    expect(form.getFields().map((f) => f.getName())).toEqual([...blanks('day-1'), ...blanks('day-2'), ...blanks('ideas'), 'notes'])
+    expect(form.getTextField('notes').isMultiline()).toBe(true)
+
+    // What a friend does in Acrobat Reader: type, save, send back.
+    const filled = await PDFDocument.load(bytes)
+    filled.getForm().getTextField('day-2-add-1').setText('Sunset dinner in Paia')
+    filled.getForm().getTextField('notes').setText('Can we leave a day early?\nLove the plan!')
+    const back = (await PDFDocument.load(await filled.save())).getForm()
+    expect(back.getTextField('day-2-add-1').getText()).toBe('Sunset dinner in Paia')
+    expect(back.getTextField('notes').getText()).toBe('Can we leave a day early?\nLove the plan!')
+    expect(back.getTextField('day-1-add-1').getText()).toBeUndefined()
   })
 })

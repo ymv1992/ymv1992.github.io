@@ -27,7 +27,8 @@ export function ShareCard({ tripId, initialToken, origin }: { tripId: string; in
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
-        Anyone with the link can see this trip, but can&rsquo;t change anything or see the rest of your site. They can also download it as a PDF.
+        Anyone with the link can see this trip, but can&rsquo;t change anything or see the rest of your site. Plans you flag as urgent show as staying on the trip. They
+        can also download it as a PDF with blank boxes to type their own ideas in (in Adobe Acrobat Reader) and send back.
       </p>
       {url ? (
         <>

@@ -1,5 +1,4 @@
 /** Booking details on trip items: what is kept per kind, edits, Google Flights lookups, and what the shared copy hides (TEST FIXTURES). */
-import { inflateSync } from 'node:zlib'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { PDFDocument } from 'pdf-lib'
@@ -13,6 +12,7 @@ import { bookingLines, bookingSource, bookingSummary, canLookUpFlight } from '@/
 import { buildTripPdf } from '@/lib/trips/trip-pdf'
 import { NOW } from '../fixtures'
 import { json, router } from '../place-fixtures'
+import { pdfHex, pdfStreams } from '../pdf-text'
 import { createTestDb } from '../test-db'
 
 let db: AppDb
@@ -185,25 +185,8 @@ describe('PDF itinerary', () => {
     const own = await buildTripPdf(trip.trip, trip.items, NOW)
     const shared = await buildTripPdf(trip.trip, trip.items, NOW, { hideConfirmation: true })
     expect((await PDFDocument.load(own)).getPageCount()).toBeGreaterThan(0)
-    // Page contents are compressed, and pdf-lib writes text as hex strings: unpack them and look for the encoded number.
-    const text = (bytes: Uint8Array) => {
-      const raw = Buffer.from(bytes)
-      let out = ''
-      for (let at = raw.indexOf('stream'); at !== -1; at = raw.indexOf('stream', at + 6)) {
-        const start = raw[at + 6] === 0x0d ? at + 8 : at + 7
-        const end = raw.indexOf('endstream', start)
-        if (end === -1) break
-        try {
-          out += inflateSync(raw.subarray(start, end)).toString('latin1')
-        } catch {
-          // Not a compressed stream.
-        }
-        at = end
-      }
-      return out.toUpperCase()
-    }
-    const hex = Buffer.from('HX12345', 'latin1').toString('hex').toUpperCase()
-    expect(text(own)).toContain(hex)
-    expect(text(shared)).not.toContain(hex)
+    const hex = pdfHex('HX12345')
+    expect(pdfStreams(own)).toContain(hex)
+    expect(pdfStreams(shared)).not.toContain(hex)
   })
 })
