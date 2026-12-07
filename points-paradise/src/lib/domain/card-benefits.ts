@@ -7,7 +7,7 @@
 import type { CardType } from './constants'
 
 /** When this list was last checked against public reporting (YYYY-MM-DD). */
-export const BENEFITS_CHECKED = '2026-11-30'
+export const BENEFITS_CHECKED = '2026-12-07'
 
 export interface CardBenefits {
   annualFeeUsd: number | null
