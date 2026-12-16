@@ -57,9 +57,41 @@
       '<div class="grid3">' + UI.field('Fiber target (g)', 'fiber', cur.fiber, { type: 'number', min: 0 }) + UI.field('Water target (fl oz)', 'waterOz', cur.waterOz, { type: 'number', min: 0 }) + UI.field('Note for this change', 'note', '', { placeholder: 'e.g. coach suggestion, diet break' }) + '</div>' +
       UI.field('Applies from', 'effective', U.today(), { type: 'date', hint: 'past days keep the targets that applied then' }) + '<button class="btn primary">Save as new target version</button></form>' +
       (wk ? '<p class="small">Weekly average with your schedule: <b>' + U.fmt(wk.kcal) + ' kcal/day</b>' + (tdee ? ' vs estimated TDEE ' + U.fmt(tdee) + ' (≈' + U.fmt(tdee - wk.kcal) + ' kcal/day difference, ±10% uncertainty)' : '') + (bmr ? '. BMR ≈ ' + U.fmt(bmr) + '.' : '.') + '</p>' : '') + '</section>' +
+      presetCard() +
       '<section class="card"><h2 class="h-sm">Target history</h2><table class="tbl small"><thead><tr><th>From</th><th>Lower</th><th>Upper</th><th>Recovery</th><th>Note</th><th></th></tr></thead><tbody>' + hist.map((t) => '<tr><td>' + (t.effective === '2000-01-01' ? 'Start' : U.fmtShort(t.effective)) + '</td>' + ['lower', 'upper', 'recovery'].map((k) => '<td>' + t.day[k].p + '/' + t.day[k].c + '/' + t.day[k].f + ' <small class="muted">' + U.fmt(N.kcal(t.day[k].p, t.day[k].c, t.day[k].f)) + '</small></td>').join('') + '<td>' + U.esc(t.note || '') + '</td><td>' + (hist.length > 1 && t.effective !== '2000-01-01' ? '<button class="icon-btn small" data-action="target-del" data-id="' + t.id + '" aria-label="Delete this version">' + UI.icon('trash') + '</button>' : '') + '</td></tr>').join('') + '</tbody></table><p class="small muted">P/C/F in grams. Deleting a version makes the previous one apply again from that date.</p></section>' +
       '<section class="card"><h2 class="h-sm">Tolerance</h2><form class="inline-form" data-submit="tol-save"><label for="tol">Menu flexibility (± % of targets)</label><input id="tol" name="tol" type="number" min="3" max="25" value="' + S().settings.tolerancePct + '"><button class="btn small ghost">Save</button></form></section>';
   }
+  /* ---------- phased plan preset: aggressive cut from Dec 27 to May, with one maintenance week ---------- */
+  const CUT_PLAN = {
+    start: '2026-12-27', breakStart: '2027-02-22', breakEnd: '2027-02-28',
+    day: { lower: { p: 145, c: 165, f: 45 }, upper: { p: 145, c: 115, f: 45 }, recovery: { p: 145, c: 90, f: 45 } },
+    note: 'Cut to May (~1.1 lb/week)', breakNote: 'Maintenance week (diet break)', resumeNote: 'Cut to May (resumed after break)'
+  };
+  const sameDay = (a, b) => ['lower', 'upper', 'recovery'].every((k) => ['p', 'c', 'f'].every((x) => a[k][x] === b[k][x]));
+  function cutPlanApplied() { return S().targets.some((t) => t.effective === CUT_PLAN.start && sameDay(t.day, CUT_PLAN.day)); }
+  function presetCard() {
+    const P = CUT_PLAN, kc = (k) => U.fmt(N.kcal(P.day[k].p, P.day[k].c, P.day[k].f));
+    const done = cutPlanApplied();
+    return '<section class="card"><h2 class="h-sm">Plan preset: cut to May</h2>' +
+      '<p class="small">Aims for about 1.1 lb of fat loss a week (≈0.8% of body weight) while keeping protein high to protect muscle. It adds three target versions:</p><ul class="small">' +
+      '<li><b>' + U.fmtDate(P.start) + '</b> — cut: lower ' + kc('lower') + ' · upper ' + kc('upper') + ' · recovery ' + kc('recovery') + ' kcal (protein 145 g, fat 45 g every day).</li>' +
+      '<li><b>' + U.fmtDate(P.breakStart) + ' – ' + U.fmtDate(P.breakEnd) + '</b> — maintenance week at the targets you have before the cut.</li>' +
+      '<li><b>' + U.fmtDate(U.addDays(P.breakEnd, 1)) + '</b> — cut resumes until you change it.</li></ul>' +
+      '<p class="small muted">Add back about 100 kcal/day if you lose more than ~1.4 lb a week for 2+ weeks, your cycle changes, or you feel dizzy or drained. The coach flags these too. Past days are never changed.</p>' +
+      (done ? '<p class="note small">This plan is set up. See it in the target history below.</p>' : '<button class="btn primary" data-action="apply-cut-plan">Set up this plan</button>') + '</section>';
+  }
+  A['apply-cut-plan'] = async function () {
+    const P = CUT_PLAN; const before = N.targetVersion(U.addDays(P.start, -1));
+    if (!(await UI.confirm('Set up the cut-to-May plan?', 'Adds a cut from ' + U.esc(U.fmtDate(P.start)) + ', a maintenance week ' + U.esc(U.fmtShort(P.breakStart)) + '–' + U.esc(U.fmtShort(P.breakEnd)) + ' (back to your current targets), and the cut again from ' + U.esc(U.fmtShort(U.addDays(P.breakEnd, 1))) + '. Your current targets stay in effect until then, and you can undo or delete any version.', 'Set up plan'))) return;
+    const clone = (d) => JSON.parse(JSON.stringify(d));
+    const resume = U.addDays(P.breakEnd, 1), dates = [P.start, P.breakStart, resume];
+    SP.App.commit('Cut plan set up', (s) => {
+      s.targets = s.targets.filter((t) => dates.indexOf(t.effective) < 0);
+      s.targets.push({ id: U.uid('tgt'), effective: P.start, note: P.note, day: clone(P.day), fiber: before.fiber, waterOz: before.waterOz });
+      s.targets.push({ id: U.uid('tgt'), effective: P.breakStart, note: P.breakNote, day: clone(before.day), fiber: before.fiber, waterOz: before.waterOz });
+      s.targets.push({ id: U.uid('tgt'), effective: resume, note: P.resumeNote, day: clone(P.day), fiber: before.fiber, waterOz: before.waterOz });
+    }, { undo: true, toast: 'Cut plan set: starts ' + U.fmtDate(P.start) });
+  };
   A['targets-save'] = function (form) {
     const fd = UI.formData(form); const day = {};
     for (const k of Object.keys(D.DAY_TYPES)) { day[k] = { p: U.num(fd[k + '_p']), c: U.num(fd[k + '_c']), f: U.num(fd[k + '_f']) }; if (['p', 'c', 'f'].some((x) => day[k][x] === null || day[k][x] < 0 || day[k][x] > 600)) return UI.toast('Enter valid gram targets for every day type.', { type: 'warn' }); }
