@@ -171,6 +171,53 @@
   };
 
   /* ---------------- recipes ---------------- */
+  /* Meal-type cleanup for recipes parsed from cookbook PDFs. The PDF parser guessed meal types from
+     single words in the title ("bagel" → breakfast, "bites" → dessert), which put Pizza Bagel Bites at
+     breakfast and Mozzarella Sticks at lunch. These rules re-read the title. Recipes whose meal types
+     you set yourself in the editor (typesEdited) are never changed. */
+  const RX = {
+    breakfast: /\b(breakfast|pancakes?|waffles?|oats|oatmeal|overnight|cereal|french toast|crepes?|granola|parfaits?|omelett?es?|frittatas?|scrambles?|hash ?browns?|muffins?|cinnamon rolls?|mcgriddles?|english muffin sandwich(es)?|breakfast sandwich(es)?|egg bake|eggs? benedict|yogurt bowl|smoothie bowl)\b/,
+    snackShape: /(bites|sticks|\bdips?\b|\bchips\b|\bfries\b|\btots\b|\bpoppers\b|\bpopcorn\b|\bbars?\b|\bballs\b|\bpretzels?\b|\bjerky\b|\bcrackers\b|\bnachos\b|\bpuffs\b|\bclusters\b|\bbark\b|\bdunkers\b|uncrustables?|pop tarts?)/,
+    dessert: /\b(cookies?|brownies?|blondies?|cakes?|cupcakes?|cheesecakes?|pies?|donuts?|doughnuts?|ice cream|fudge|cobblers?|puddings?|mousse|tiramisu|churros?|s'?mores|truffles?|crumble|cannoli|sundaes?|milkshakes?|frosting|tarts?|dessert|nice cream|cookie dough)\b/,
+    notBreakfast: /\b(pizzas?|burgers?|tacos?|pasta|spaghetti|lasagna|alfredo|wings|enchiladas?|curry|stir ?fry|fried rice|mac|ramen|lo mein|meatballs?|nuggets|tenders|calzones?|bagel bites|mozzarella sticks|breadsticks|garlic bread|egg rolls?|sushi|chili|soup)\b/,
+    component: /\b(sauces?|dressings?|seasonings?|spice blend|marinades?|glaze|syrup|aioli|salsa|gravy)$/,
+    spread: /\b(butter|icing|frosting|spread|jam|jelly)$/,
+    strongBreakfast: /\b(breakfast|pancakes?|oats|oatmeal|overnight|french toast|cereal|granola|parfaits?|mcgriddles?|muffin sandwich(es)?|crepes?|waffles?)\b/,
+    mainProtein: /\b(chicken|steak|beef|shrimp|salmon|pork|turkey|meal)\b/
+  };
+  Store.classifyMealTypes = function (name, types) {
+    const t = U.norm(name);
+    const orig = (types || []).slice();
+    if (orig.length === 1 && orig[0] === 'component') return orig;
+    const servedWith = /\b(w|with)\b/.test(t) || RX.mainProtein.test(t);
+    if (!servedWith && (RX.component.test(t) || (orig.indexOf('component') >= 0 && RX.spread.test(t)))) return ['component'];
+    let out = orig.filter((x) => x !== 'component');
+    // A breakfast word only counts when the title isn't a pizza/burger/etc. ("Waffle Pizza"), unless it literally says breakfast.
+    const saysBreakfast = /\bbreakfast\b/.test(t);
+    const breakfasty = saysBreakfast || (RX.breakfast.test(t) && !RX.notBreakfast.test(t) && !/breadsticks|waffle fries/.test(t));
+    // "pancakes", "rice cakes" and "cheesecake bites" contain dessert words without being desserts on their own.
+    const dessert = RX.dessert.test(t.replace(/pancakes?|rice cakes?/g, ' '));
+    if (RX.snackShape.test(t) && !breakfasty) out = RX.mainProtein.test(t) ? ['lunch', 'dinner', 'snack'] : ['snack'].concat(dessert ? ['dessert'] : []);
+    else if (dessert && !breakfasty) out = ['dessert', 'snack'];
+    if (!/breakfast/.test(t) && RX.notBreakfast.test(t)) out = out.filter((x) => x !== 'breakfast');
+    if (breakfasty && out.indexOf('breakfast') < 0) out.unshift('breakfast');
+    // Clearly-breakfast dishes (pancakes, oats, McGriddles...) are not planned as lunch or dinner.
+    if (saysBreakfast || (breakfasty && RX.strongBreakfast.test(t))) out = out.filter((x) => x !== 'lunch' && x !== 'dinner');
+    if (!out.length) out = ['lunch', 'dinner'];
+    return Array.from(new Set(out));
+  };
+  /** Book calorie values sometimes come out of the PDF garbled (e.g. "5" for a 134 kcal recipe). When the printed number
+      is far from protein×4 + carbs×4 + fat×9, use the macro math and flag the recipe for review. */
+  Store.checkBookKcal = function (r) {
+    const n = r.nutrition || {}; if (r.nutritionMode !== 'manual' || ![n.kcal, n.p, n.c, n.f].every(Number.isFinite)) return;
+    const mk = 4 * n.p + 4 * n.c + 9 * n.f; if (mk < 40) return;
+    if (n.kcal < mk * 0.5 || n.kcal > mk * 2) {
+      const msg = 'The book page gave ' + n.kcal + ' kcal, which does not match its macros (≈' + Math.round(mk) + ' kcal). The macro calculation is used; check the book page.';
+      r.importFlags = Array.isArray(r.importFlags) ? r.importFlags : [];
+      if (r.importFlags.indexOf(msg) < 0) r.importFlags.push(msg);
+      n.kcal = Math.round(mk); r.needsReview = true;
+    }
+  };
   Store.normalizeRecipe = function (r) {
     if (!r.id) r.id = U.uid('rcp');
     r.name = r.name || 'Untitled recipe';
@@ -192,6 +239,10 @@
     r.rotation = Object.assign({ frequency: 'auto', cooldownUntil: null, excluded: false, dayTypes: [], commuteOnly: false, seasons: [], allowBlockRepeat: true, preventConsecutiveWeeks: false }, r.rotation || {});
     r.createdAt = r.createdAt || new Date().toISOString();
     r.archived = !!r.archived;
+    if (r.origin === 'pdf-import') {
+      if (!r.typesEdited) r.mealTypes = Store.classifyMealTypes(r.name, r.mealTypes);
+      Store.checkBookKcal(r);
+    }
     return r;
   };
   Store.recipe = (id) => Store.recipes.find((r) => r.id === id) || null;

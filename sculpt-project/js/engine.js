@@ -176,13 +176,21 @@
     return w;
   };
   E.LABELS = { rating: 'Your rating', macro: 'Macro fit', recency: 'Not eaten recently', frequency: 'Low recent frequency', prefs: 'Learned preferences', cost: 'Cost', time: 'Prep time', training: 'Training-day fit', pantry: 'Pantry ingredients', satisfaction: 'Past satisfaction', overlap: 'Ingredient overlap', novelty: 'Variety / novelty' };
-  E.maxServings = (n) => (n.kcal < 120 ? 6 : n.kcal < 250 ? 4 : 3);
+  /** Portion cap: auto-planning never goes past 3 servings of one recipe, so a tiny snack recipe isn't blown up into a meal. */
+  E.MAX_SERVINGS = 3;
+  E.maxServings = () => E.MAX_SERVINGS;
+  /** Dish family from the title (pizza, burger, taco...), used to keep a week from being five pizzas. */
+  const FAMILIES = [['pizza', /\bpizzas?\b/], ['burger', /\b(burgers?|cheeseburgers?|sliders?)\b/], ['taco', /\b(tacos?|burritos?|quesadillas?|enchiladas?|nachos)\b/], ['pasta', /\b(pasta|mac|spaghetti|alfredo|lasagna|penne|ramen|lo mein|noodles?)\b/],
+    ['sandwich', /\b(sandwich(es)?|subs?|melts?|wraps?|crunch ?wraps?)\b/], ['bowl', /\bbowls?\b/], ['fries', /\b(fries|tots|chips)\b/], ['oats', /\b(oats|oatmeal)\b/], ['pancake', /\b(pancakes?|waffles?|french toast)\b/], ['salad', /\bsalads?\b/]];
+  E.dishFamily = function (r) { const t = U.norm(r.name); const f = FAMILIES.find((x) => x[1].test(t)); return f ? f[0] : null; };
+  /** Soft penalty for portions above 2 servings, so a recipe that already fits the slot wins over one that has to be multiplied. */
+  E.portionPenalty = (m) => (m > 2 ? 0.2 * (m - 2) : 0) + (m < 0.75 ? 0.1 : 0);
   /** Best portion multiplier for a slot target (steps of 0.25). */
   E.bestPortion = function (n, target) {
     let best = 1, bestErr = Infinity;
     for (let m = 0.5; m <= E.maxServings(n) + 1e-9; m += 0.25) {
       const ep = target.p ? (m * n.p - target.p) / target.p : 0, ek = target.kcal ? (m * n.kcal - target.kcal) / target.kcal : 0;
-      const err = 0.6 * Math.abs(ep) + 0.4 * Math.abs(ek) + (m * n.kcal > target.kcal * 1.25 ? 0.5 : 0);
+      const err = 0.6 * Math.abs(ep) + 0.4 * Math.abs(ek) + (m * n.kcal > target.kcal * 1.25 ? 0.5 : 0) + E.portionPenalty(m);
       if (err < bestErr) { bestErr = err; best = m; }
     }
     return best;
@@ -196,7 +204,7 @@
     if (ctx.target) {
       const pE = ctx.target.p ? Math.min(1, Math.abs(m * n.p - ctx.target.p) / ctx.target.p) : 0;
       const kE = ctx.target.kcal ? Math.min(1, Math.abs(m * n.kcal - ctx.target.kcal) / ctx.target.kcal) : 0;
-      parts.macro = U.clamp(1 - 0.6 * pE - 0.4 * kE, 0, 1);
+      parts.macro = U.clamp(1 - 0.6 * pE - 0.4 * kE - E.portionPenalty(m), 0, 1);
     } else parts.macro = 0.5;
     const cons = ctx.consumption ? ctx.consumption[r.id] : null;
     const last = ctx.lastUse ? ctx.lastUse(r.id) : null;
@@ -273,8 +281,8 @@
       let changed = false;
       items.forEach((x) => {
         if (x.it.locked) return;
-        const orig = x.it.servings; let best = orig, bestC = cost();
-        for (let m = 0.5; m <= E.maxServings(x.n) + 1e-9; m += 0.25) { x.it.servings = m; const c = cost(); if (c < bestC - 1e-9) { bestC = c; best = m; } }
+        const orig = Math.min(x.it.servings, E.maxServings(x.n)); x.it.servings = orig; let best = orig, bestC = cost() + 0.04 * Math.max(0, orig - 2);
+        for (let m = 0.5; m <= E.maxServings(x.n) + 1e-9; m += 0.25) { x.it.servings = m; const c = cost() + 0.04 * Math.max(0, m - 2); if (c < bestC - 1e-9) { bestC = c; best = m; } }
         x.it.servings = best; if (best !== orig) changed = true;
       });
       if (!changed) break;
@@ -313,7 +321,7 @@
     const want = { fav: autoTotal * quotas.fav / 100, mid: autoTotal * quotas.mid / 100, fresh: autoTotal * quotas.fresh / 100 };
     const got = { fav: 0, mid: 0, fresh: 0 }; let repeats = 0;
     const usedCuisines = new Set(); const blockNames = { A: new Set(), B: new Set() };
-    const dinnersUsed = new Set();
+    const dinnersUsed = new Set(); const famWeek = {};
     const blockFirst = { A: {}, B: {} };
     const temp = mode === 'surprise' ? 1.5 : 4; const topK = mode === 'surprise' ? 12 : 6;
     const recordUse = (r, date, block) => {
@@ -328,11 +336,13 @@
       const day = { date: date, dayType: dayType, commute: commute, slots: {} };
       const baseDay = base ? base.days.find((d) => d.date === date) : null;
       const usedToday = new Set();
+      const nameKey = (r) => U.norm(r.name);
+      const usedNames = new Set(), famToday = new Set(); const useToday = (r) => { usedToday.add(r.id); usedNames.add(nameKey(r)); const f = E.dishFamily(r); if (f) { famToday.add(f); famWeek[f] = (famWeek[f] || 0) + 1; } };
       // keep locked items first
       D.SLOTS.forEach((s) => {
         const keep = baseDay && baseDay.slots[s] ? baseDay.slots[s].filter((it) => it.locked) : [];
         day.slots[s] = keep.map((it) => Object.assign({}, it));
-        keep.forEach((it) => { const r = it.recipeId && SP.Store.recipe(it.recipeId); if (r) { recordUse(r, date, block); usedToday.add(r.id); } });
+        keep.forEach((it) => { const r = it.recipeId && SP.Store.recipe(it.recipeId); if (r) { recordUse(r, date, block); useToday(r); } });
       });
       slots.forEach((slot) => {
         if (day.slots[slot].length) return; // locked
@@ -342,19 +352,22 @@
         if (repeatKey && blockFirst[block][slot]) {
           const r = SP.Store.recipe(blockFirst[block][slot]);
           const ctx0 = { date: date, slot: slot, dayType: dayType, commute: commute, block: block, weekStart: weekStart, mode: mode, lastUse: lastUse, allowRepeat: true, prepAhead: true };
-          if (r && !usedToday.has(r.id) && !E.ineligible(r, Object.assign({}, ctx0, { lastUse: null }))) {
+          if (r && !usedToday.has(r.id) && !usedNames.has(nameKey(r)) && !E.ineligible(r, Object.assign({}, ctx0, { lastUse: null }))) {
             day.slots[slot].push(E.newItem(r.id, E.bestPortion(N.recipeNutrition(r), slotTarget), { auto: true, why: 'Repeated within meal-prep block ' + block }));
-            recordUse(r, date, block); usedToday.add(r.id); repeats++; return;
+            recordUse(r, date, block); useToday(r); repeats++; return;
           }
         }
         const ctx = { date: date, slot: slot, dayType: dayType, commute: commute, block: block, weekStart: weekStart, mode: mode, lastUse: lastUse, consumption: consumption, pantryNames: pantryNames, blockNames: blockNames[block], usedCuisines: usedCuisines, target: slotTarget, weights: w, prepAhead: slot === 'lunch' };
         const cands = [];
         recipes.forEach((r) => {
-          if (usedToday.has(r.id)) return;
+          if (usedToday.has(r.id) || usedNames.has(nameKey(r))) return;
           if (slot === 'dinner' && o.varyDinners && dinnersUsed.has(r.id)) return;
           if (E.ineligible(r, ctx)) return;
           const b = E.bucket(r); if (b === 'excluded') return;
-          cands.push({ r: r, b: b, sc: E.score(r, ctx) });
+          const sc = E.score(r, ctx); const fam = E.dishFamily(r);
+          // variety: same dish family twice in a day is heavily discounted, and each earlier use this week halves the score
+          if (fam) { const k = (famToday.has(fam) ? 0.2 : 1) * Math.pow(0.5, famWeek[fam] || 0); if (k < 1) { sc.total *= k; sc.variety = fam; } }
+          cands.push({ r: r, b: b, sc: sc });
         });
         if (!cands.length) {
           plan.conflicts.push({ date: date, slot: slot, msg: 'No eligible ' + D.SLOT_LABEL[slot].toLowerCase() + ' recipes' + (commute && (slot === 'lunch' || slot === 'snack') ? ' for a commute day (needs portable meals that suit your storage settings)' : '') + '. Import or rate more recipes, relax cooldowns, or use the emergency meal builder.' });
@@ -369,7 +382,7 @@
         got[bucket]++;
         const top = pick.sc.parts.slice().sort((a, b) => b.value * b.weight - a.value * a.weight).slice(0, 3).map((p) => p.label.toLowerCase());
         day.slots[slot].push(E.newItem(pick.r.id, pick.sc.portion, { auto: true, score: U.round(pick.sc.total, 3), bucket: bucket, why: ({ fav: 'Favorite rotation', mid: 'Moderate rotation', fresh: 'New / unrated discovery' })[bucket] + ' · strongest factors: ' + top.join(', ') }));
-        recordUse(pick.r, date, block); usedToday.add(pick.r.id);
+        recordUse(pick.r, date, block); useToday(pick.r);
         if (slot === 'dinner') dinnersUsed.add(pick.r.id);
         if (repeatKey && !blockFirst[block][slot]) blockFirst[block][slot] = pick.r.id;
       });
