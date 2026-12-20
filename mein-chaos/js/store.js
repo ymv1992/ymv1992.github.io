@@ -36,7 +36,7 @@
       textScale: 1, reducedMotion: null, sound: true, captions: true,
       notifications: { enabled: false, hidePreviews: true },
       ai: { enabled: false, endpoint: '', consentedAt: null, speech: false },
-      portraitCrop: { mode: 'closeup', x: 92, y: 18, zoom: 2.4 }
+      portraitCrop: { mode: 'closeup', x: 90, y: 42, zoom: 3.6 }
     },
     afterdark: { id: U.uid('ad'), threads: [], active: null, starterIdx: 0, usedStarters: [] },
     game: { slots: [], active: null },
@@ -58,6 +58,7 @@
     // shallow-merge each slice so new keys get defaults
     Object.keys(d).forEach((k) => { if (s[k] == null) s[k] = d[k]; else if (typeof d[k] === 'object' && !Array.isArray(d[k])) s[k] = Object.assign({}, d[k], s[k]); });
     s.settings.global = Object.assign(Store.defaultModeSettings(), s.settings.global);
+    const oc = s.settings.portraitCrop; if (oc && oc.x === 92 && oc.y === 18 && oc.zoom === 2.4) s.settings.portraitCrop = d.settings.portraitCrop;
     return s;
   };
   let saveTimer = null;
@@ -82,7 +83,10 @@
   };
 
   /* ---------- portrait (shared character reference, stored separately) ---------- */
-  Store.getPortrait = () => { try { return JSON.parse(g.localStorage.getItem(PORTRAIT_KEY) || 'null'); } catch (e) { return null; } };
+  /** The character sheet that ships with the app; a picture you add in Settings replaces it on this device. */
+  Store.BUILTIN_PORTRAIT = { data: 'assets/axel-reference.webp', builtin: true };
+  Store.getOwnPortrait = () => { try { return JSON.parse(g.localStorage.getItem(PORTRAIT_KEY) || 'null'); } catch (e) { return null; } };
+  Store.getPortrait = () => Store.getOwnPortrait() || Store.BUILTIN_PORTRAIT;
   Store.setPortrait = (p) => { if (p) g.localStorage.setItem(PORTRAIT_KEY, JSON.stringify(p)); else g.localStorage.removeItem(PORTRAIT_KEY); };
 
   /* ---------- export / import / inspect / scoped delete ---------- */
@@ -96,7 +100,7 @@
   };
   Store.exportJSON = function (scopes) {
     const out = { app: 'mein-chaos', v: 1, exported: new Date().toISOString(), data: {} };
-    (scopes || Object.keys(Store.SCOPES)).forEach((k) => { out.data[k] = k === 'portrait' ? Store.getPortrait() : Store.state[k]; });
+    (scopes || Object.keys(Store.SCOPES)).forEach((k) => { out.data[k] = k === 'portrait' ? Store.getOwnPortrait() : Store.state[k]; });
     return JSON.stringify(out, null, 2);
   };
   Store.importJSON = function (text) {
@@ -110,7 +114,7 @@
     });
     Store.flush(); return done;
   };
-  Store.inspect = function (scope) { return scope === 'portrait' ? (Store.getPortrait() ? '[image ' + Math.round(JSON.stringify(Store.getPortrait()).length / 1024) + ' KB]' : 'none') : JSON.stringify(Store.state[scope], null, 2); };
+  Store.inspect = function (scope) { return scope === 'portrait' ? (Store.getOwnPortrait() ? '[image ' + Math.round(JSON.stringify(Store.getOwnPortrait()).length / 1024) + ' KB]' : 'none') : JSON.stringify(Store.state[scope], null, 2); };
   Store.deleteScope = function (scope) {
     if (scope === 'portrait') { Store.setPortrait(null); return; }
     const d = Store.defaults(); Store.state[scope] = d[scope]; Store.flush();

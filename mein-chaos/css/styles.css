@@ -232,3 +232,27 @@ pre.inspect { white-space: pre-wrap; word-break: break-word; background: var(--b
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { body:not(.motion-ok) *, body:not(.motion-ok) *::before { animation: none !important; transition: none !important; } }
 body.reduce-motion *, body.reduce-motion *::before { animation: none !important; transition: none !important; }
+
+/* tap-a-word lookup: any German text */
+[lang="de"]:not(button):not(.dl) { cursor: help; }
+.dw, .bubble .de[lang="de"], .lookup-target { text-decoration: underline dotted rgba(214, 178, 106, .35); text-underline-offset: 3px; }
+.lookup { position: fixed; z-index: 80; background: var(--surface2, #2a1418); border: 1px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .55); color: var(--ivory); font-family: var(--sans); font-size: .9rem; max-height: 60vh; overflow: auto; }
+.lookup .lk-w { font-family: var(--serif); font-size: 1.25rem; color: var(--gold2); display: flex; align-items: center; gap: 6px; }
+.lookup .lk-en { margin-top: 2px; }
+.lookup .lk-line { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-style: italic; }
+.lookup .lk-all ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 3px; font-size: .84rem; }
+.lookup .icon.sm { width: 28px; height: 28px; }
+.chip .en { display: none; font-size: .74rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.chips.show-en .chip .en, .row .chip[data-act="sc-chip"] .en { display: block; }
+.chip.en-toggle { opacity: .8; font-size: .78rem; }
+
+/* interactive books */
+.bookchoice { margin: 18px 0; border-color: var(--ox2); }
+.bookchoice .choices { margin: 0 0 10px; }
+.story p.branch { border-left: 2px solid var(--ox2); padding-left: 12px; }
+.story p.own { font-style: italic; }
+.chosen { margin: 4px 0 10px; }
+.linkbtn { background: none; border: 0; color: var(--gold2); text-decoration: underline; font: inherit; padding: 0 2px; cursor: pointer; }
+.natural summary { display: inline; cursor: pointer; color: var(--muted); }
+.bookchoice .choice .de, .bookchoice .choice .en { display: block; }
+.bookchoice .choice .de { margin: 2px 0; }

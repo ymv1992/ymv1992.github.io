@@ -44,20 +44,80 @@
   /** Paragraph → HTML. Dialogue {de|en} becomes a tappable span with hidden translation and a save button. */
   UI.para = function (text, source) {
     return MC.BK.segments(text).map((s) => s.t != null ? U.esc(s.t) :
-      '<span class="dl" tabindex="0" role="button" aria-expanded="false" data-de="' + U.esc(s.de) + '" data-en="' + U.esc(s.en) + '" data-src="' + U.esc(source || '') + '"><span class="de">' + U.esc(s.de) + '</span><span class="tx">' + U.esc(s.en) + '</span></span>').join('');
+      '<span class="dl" lang="de" tabindex="0" role="button" aria-expanded="false" data-de="' + U.esc(s.de) + '" data-en="' + U.esc(s.en) + '" data-src="' + U.esc(source || '') + '"><span class="de">' + U.esc(s.de) + '</span><span class="tx">' + U.esc(s.en) + '</span></span>').join('');
   };
-  /** Global handler: tap dialogue to reveal English, then offer "+ Lab". */
+  /** German text anywhere in the app: tap a word to see what it means. */
+  UI.de = (text, en, tag) => '<' + (tag || 'span') + ' lang="de" class="dw"' + (en ? ' data-en="' + U.esc(en) + '"' : '') + '>' + U.esc(text) + '</' + (tag || 'span') + '>';
+  const WORD = /[\p{L}’']/u;
+  function wordAt(x, y) {
+    let node = null, off = 0;
+    if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(x, y); if (c) { node = c.offsetNode; off = c.offset; } }
+    else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+    if (!node || node.nodeType !== 3) return null;
+    const t = node.textContent; let a = off, b = off;
+    if (a > 0 && !WORD.test(t[a] || '') && WORD.test(t[a - 1])) { a--; b--; }
+    if (!WORD.test(t[a] || '')) return null;
+    while (a > 0 && WORD.test(t[a - 1])) a--;
+    while (b < t.length && WORD.test(t[b])) b++;
+    return t.slice(a, b).replace(/^[’']+|[’']+$/g, '');
+  }
+  const deText = (el) => { const d = el.querySelector(':scope > .de'); return (el.dataset.de || (d ? d.textContent : el.textContent) || '').trim(); };
+  function wordRow(w) {
+    const r = MC.GL.lookup(w);
+    return '<li><b lang="de">' + U.esc(w) + '</b> <span class="muted">' + (r ? U.esc(r.parts ? r.parts.map((p) => p[0] + ' (' + p[1].replace(/^(der|die|das) \S+ — /, '') + ')').join(' + ') : r.en) : 'not in the offline dictionary') + '</span></li>';
+  }
+  UI.lookup = function (el, word, x, y) {
+    UI.closeLookup();
+    const line = deText(el); const en = el.dataset.en || '';
+    const r = word ? MC.GL.lookup(word) : null;
+    const words = Array.from(new Set((line.match(/[\p{L}’']+/gu) || []).map((w) => w.replace(/^[’']+|[’']+$/g, ''))));
+    const pop = document.createElement('div'); pop.className = 'lookup fade-in'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Meaning');
+    pop.innerHTML = (word ? '<div class="lk-w"><b lang="de">' + U.esc(word) + '</b>' + (MC.V.canSpeak() ? ' <button class="icon sm" data-lk="say" aria-label="Hear it">' + UI.icon('speaker') + '</button>' : '') + '</div>' +
+        (r ? '<div class="lk-en">' + U.esc(r.en) + (r.note ? ' <span class="faint">· ' + U.esc(r.note) + '</span>' : '') + '</div>' + (r.parts ? '<div class="small muted">' + r.parts.map((p) => '<span lang="de">' + U.esc(p[0]) + '</span> = ' + U.esc(p[1])).join('<br>') + '</div>' : '')
+          : '<div class="small muted">Not in the offline dictionary' + (en ? '. The whole line is translated below.' : '.') + '</div>') : '') +
+      (en ? '<div class="lk-line"><span class="faint tiny">Whole line</span><br>' + U.esc(en) + '</div>' : '') +
+      (words.length > 1 || !word ? '<details class="lk-all"' + (word ? '' : ' open') + '><summary class="tiny">Every word in this line</summary><ul>' + words.map(wordRow).join('') + '</ul></details>' : '') +
+      '<div class="row" style="margin-top:8px">' + (word ? '<button class="btn sm ghost" data-lk="save-w">+ Lab: word</button>' : '') + (line ? '<button class="btn sm ghost" data-lk="save-l">+ Lab: line</button>' : '') +
+      (el.classList.contains('dl') && el.classList.contains('open') ? '<button class="btn sm ghost" data-lk="hide">Hide English</button>' : '') + '<span class="spacer"></span><button class="btn sm" data-lk="close">Close</button></div>';
+    document.body.appendChild(pop);
+    const vw = window.innerWidth, vh = window.innerHeight; const w = Math.min(320, vw - 16); pop.style.width = w + 'px';
+    const rect = el.getBoundingClientRect(); const px = x != null ? x : rect.left + 10; const py = y != null ? y : rect.bottom;
+    let left = Math.max(8, Math.min(px - w / 2, vw - w - 8)); let top = py + 14;
+    const h = pop.offsetHeight; if (top + h > vh - 8) top = Math.max(8, (y != null ? y : rect.top) - h - 14);
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    const src = el.dataset.src || (el.closest('[data-src]') ? el.closest('[data-src]').dataset.src : '') || 'tapped word';
+    pop.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lk]'); if (!b) return; e.stopPropagation();
+      const k = b.dataset.lk;
+      if (k === 'say') MC.V.say(word, { rate: 0.85 });
+      if (k === 'save-w') { UI.savePhrase(word, r ? r.en : '(look up)', src); }
+      if (k === 'save-l') { UI.savePhrase(line, en || words.map((x) => { const q = MC.GL.lookup(x); return q ? q.en.replace(/^(der|die|das) \S+ — /, '').split(/[;,(]/)[0].trim() : x; }).join(' '), src); }
+      if (k === 'hide') { el.classList.remove('open'); el.setAttribute('aria-expanded', 'false'); }
+      if (k !== 'say') UI.closeLookup();
+    });
+    UI._lk = { pop: pop, el: el, at: Date.now() };
+    const f = pop.querySelector('[data-lk=close]'); if (x == null && f) f.focus();
+  };
+  UI.closeLookup = function () { if (UI._lk) { UI._lk.pop.remove(); const el = UI._lk.el; UI._lk = null; return el; } return null; };
+  /** Global handler: tap dialogue to reveal English, and any German word to see its meaning. */
   UI.bindDialogue = function (root) {
     root.addEventListener('click', (e) => {
-      const sv = e.target.closest('.savebtn[data-save-de]');
-      if (sv) { e.stopPropagation(); UI.savePhrase(sv.dataset.saveDe, sv.dataset.saveEn, sv.dataset.src); sv.remove(); return; }
-      const dl = e.target.closest('.dl'); if (!dl) return;
-      const open = dl.classList.toggle('open'); dl.setAttribute('aria-expanded', open);
-      if (open && !dl.nextElementSibling?.classList?.contains('savebtn')) {
-        const b = document.createElement('button'); b.className = 'savebtn'; b.textContent = '+ Lab'; b.dataset.saveDe = dl.dataset.de; b.dataset.saveEn = dl.dataset.en; b.dataset.src = dl.dataset.src; b.setAttribute('aria-label', 'Save phrase to Lab'); dl.after(b);
-      } else if (!open && dl.nextElementSibling?.classList?.contains('savebtn')) dl.nextElementSibling.remove();
+      if (e.target.closest('.lookup')) return;
+      const had = UI.closeLookup();
+      const de = e.target.closest('[lang="de"]');
+      if (!de || e.target.closest('button, a, input, textarea, select, label, summary')) return;
+      if (de.closest('button')) return;
+      const word = e.detail === 0 ? null : wordAt(e.clientX, e.clientY);
+      if (de.classList.contains('dl') && !de.classList.contains('open')) { de.classList.add('open'); de.setAttribute('aria-expanded', 'true'); }
+      if (had === de && !word) return;
+      UI.lookup(de, word, e.detail === 0 ? null : e.clientX, e.detail === 0 ? null : e.clientY);
     });
-    root.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('dl')) { e.preventDefault(); e.target.click(); } });
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && UI._lk) { const el = UI.closeLookup(); if (el && el.focus) el.focus(); return; }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[lang="de"][tabindex]')) { e.preventDefault(); e.target.click(); }
+    });
+    const sc = (e) => { if (UI._lk && Date.now() - UI._lk.at > 500 && !(e && e.target && e.target.closest && e.target.closest('.lookup'))) UI.closeLookup(); };
+    root.addEventListener('scroll', sc, true); window.addEventListener('resize', sc);
   };
   UI.savePhrase = function (de, en, source) {
     const p = MC.G.addPhrase(S().lab, { de: de, en: en, source: source || 'saved' });

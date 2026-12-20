@@ -73,7 +73,7 @@
   BK.surprise = (books, rnd) => U.pick(books.current, rnd);
 
   /* ---------- shelf ---------- */
-  BK.DEFAULT_OPTS = { pov: 'second-person Yira', length: null, tone: null, pacing: 'immediate chemistry', intensity: null, boundaries: '', skipIntimate: false, mode: 'prose' };
+  BK.DEFAULT_OPTS = { pov: 'second-person Yira', length: null, tone: null, pacing: 'immediate chemistry', intensity: null, boundaries: '', skipIntimate: false, mode: 'interactive' };
   BK.start = function (books, pitch, opts) {
     const book = { id: U.uid('book'), pitch: U.clone(pitch), opts: Object.assign({}, BK.DEFAULT_OPTS, { length: pitch.length, tone: pitch.tone, intensity: pitch.intensity }, opts || {}), chapters: [], bookmark: { chapter: 0, para: 0 }, created: U.now(), updated: U.now(), status: 'reading', notes: { outline: '', timeline: [], promises: [], ending: '' }, bookmarks: [] };
     if (pitch.starter && BD.CHAPTERS[pitch.starter]) book.chapters = U.clone(BD.CHAPTERS[pitch.starter]);
@@ -86,6 +86,51 @@
   BK.fromPremise = function (books, premise, title) {
     const p = BK.custom(books, premise); p.title = title || 'After Dark';
     return BK.start(books, p, { pacing: 'established relationship' });
+  };
+  /* ---------- interactive choices ---------- */
+  BK.interactive = (book) => !/straight/.test(book.opts.mode || '');
+  BK.choicesFor = function (book, ci) {
+    const ch = book.chapters[ci]; if (!ch) return [];
+    if (ch.choices) return ch.choices;
+    const set = book.pitch.starter && BD.CHOICES && BD.CHOICES[book.pitch.starter];
+    return (set && set[ci]) || [];
+  };
+  BK.pickOf = (book, ci, k) => (book.picks || {})[ci + '-' + k] || null;
+  /** Record a choice (option id, or own words). Later choices in the same chapter are cleared: the path changed. */
+  BK.pick = function (book, ci, k, pick) {
+    book.picks = book.picks || {};
+    Object.keys(book.picks).forEach((key) => { const [c, j] = key.split('-').map(Number); if (c === ci && j > k) delete book.picks[key]; });
+    book.picks[ci + '-' + k] = Object.assign({ at: U.now() }, pick); book.updated = U.now();
+  };
+  BK.unpick = function (book, ci, k) { BK.pick(book, ci, k, {}); delete book.picks[ci + '-' + k]; };
+  /** The chapter as the reader sees it: printed paragraphs, branch paragraphs, choice cards. Stops at an open choice. */
+  BK.layout = function (book, ci) {
+    const ch = book.chapters[ci]; if (!ch) return [];
+    const choices = BK.interactive(book) ? BK.choicesFor(book, ci) : [];
+    const out = []; let skipTo = -1;
+    for (let i = 0; i < ch.paras.length; i++) {
+      if (i > skipTo) out.push({ kind: 'p', i: i, text: ch.paras[i] });
+      for (let k = 0; k < choices.length; k++) {
+        const c = choices[k]; if (c.after !== i) continue;
+        const pk = BK.pickOf(book, ci, k);
+        if (!pk || (!pk.id && !pk.own)) { out.push({ kind: 'choice', k: k, choice: c }); return out; }
+        const opt = c.options.find((o) => o.id === pk.id);
+        out.push({ kind: 'chosen', k: k, choice: c, option: opt, own: pk.own });
+        if (pk.own) { out.push({ kind: 'own', k: k, text: pk.own }); (c.own || []).forEach((t) => out.push({ kind: 'b', k: k, text: t })); if (c.replace) skipTo = i + c.replace; }
+        else if (opt && !opt.main) { opt.paras.forEach((t) => out.push({ kind: 'b', k: k, text: t })); if (c.replace) skipTo = i + c.replace; }
+      }
+    }
+    return out;
+  };
+  /** The reader's path so far, for the storyteller writing the next chapter. */
+  BK.path = function (book) {
+    const out = [];
+    book.chapters.forEach((ch, ci) => BK.choicesFor(book, ci).forEach((c, k) => {
+      const pk = BK.pickOf(book, ci, k); if (!pk) return;
+      const o = c.options.find((x) => x.id === pk.id);
+      out.push({ chapter: ci + 1, moment: c.prompt, chose: pk.own ? 'own words: ' + pk.own : o ? o.de + ' (' + o.en + ')' : '', next: o && o.next ? o.next : (c.end && pk.own ? 'Continue from Yira’s own words.' : '') });
+    }));
+    return out;
   };
   /** Render a paragraph string to segments: text and {de, en} dialogue. */
   BK.segments = function (para) {
@@ -101,6 +146,7 @@
       'Hook: ' + p.hook, 'Central problem: ' + p.problem,
       'Leads: Yira and Axel König, a loyal German vampire (apparently 36, 6′4″, black swept-back hair, pale blue-gray eyes, tattoos on neck, arms and hands). Axel never cheats or courts a rival. Vanessa is his younger sister. Everyone is an adult.',
       'POV: ' + o.pov + '. Tone: ' + o.tone + '. Pacing: ' + o.pacing + '. Intensity: ' + o.intensity + (o.boundaries ? '. Boundaries: ' + o.boundaries : '') + (o.skipIntimate ? '. Fade to black at intimate moments.' : '') + '.',
-      'Write 900–1,500 words of uninterrupted prose. German dialogue with English in parentheses. No quizzes or menus.'].join('\n');
+      BK.path(book).length ? 'The reader’s choices so far: ' + BK.path(book).map((x) => 'Ch. ' + x.chapter + ': ' + x.chose + (x.next ? ' → ' + x.next : '')).join(' | ') : '',
+      'Write 900–1,500 words of prose. German dialogue with English in parentheses.' + (BK.interactive(book) ? ' Stop at two moments to let the reader choose what Yira says or does (three options, each with the German line), and follow the reader’s choice.' : ' No quizzes or menus.')].filter(Boolean).join('\n');
   };
 })(typeof window !== 'undefined' ? window : globalThis);

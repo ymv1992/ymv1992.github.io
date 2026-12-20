@@ -3,7 +3,7 @@
 const http = require('http'); const fs = require('fs'); const path = require('path');
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright is not installed; skipping browser tests.'); process.exit(0); }
 const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
 let pass = 0, fail = 0;
 async function test(name, fn) { try { await fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + String(e.message).split('\n')[0]); } }
@@ -18,7 +18,7 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
   await test('a first visit opens Axel’s text at 00:17 with the four replies and the three destinations', async () => {
     const p = await page();
     ok(await p.isVisible('#thread'), 'thread visible'); ok((await p.textContent('.daymark')).includes('00:17'));
-    ok(await p.locator('.bubble.them').count() === 3); ok(await p.locator('#chips .chip').count() === 4);
+    ok(await p.locator('.bubble.them').count() === 3); ok(await p.locator('#chips .chip[data-act=chip]').count() === 4);
     const routes = await p.locator('.routes button').allTextContents(); ok(routes.length === 3 && /After Dark/.test(routes[0]) && /Ewig Dein/.test(routes[1]) && /Midnight Books/.test(routes[2]), routes.join('|'));
     ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
   });
@@ -89,6 +89,33 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
     await p.reload(); await p.waitForSelector('#dock'); await p.click('.dock button[data-tab=phone]'); await p.click('.routes-sub [data-act=books-tab-shelf]'); await p.click('[data-act=book-open]'); await p.waitForSelector('#reader'); await p.waitForTimeout(200);
     const vis = await p.evaluate((n) => { const sc = document.getElementById('read-scroll'); const t = document.querySelector('[data-p="' + n + '"]'); return Math.abs((t.offsetTop - 80) - sc.scrollTop) < 40; }, saved); ok(vis, 'scrolled back to paragraph');
     await p.context().close();
+  });
+  await test('the book is interactive: choices branch the chapter, can be changed, and accept your own words', async () => {
+    const p = await page(); await p.click('.routes [data-act=books-new]'); await p.waitForSelector('.pitch');
+    await p.click('[data-act=pitch-choose] >> nth=0'); await p.click('[data-act=book-start]'); await p.waitForSelector('#reader .bookchoice');
+    ok(await p.locator('[data-act=book-nextch], [data-act=book-copy]').count() === 0, 'no skipping past an open choice');
+    await p.click('.bookchoice [data-act=book-pick][data-id=self]'); await p.waitForSelector('.branch');
+    ok((await p.textContent('#reader')).includes('Damals konnten Sie es'), 'branch text'); ok(await p.isVisible('.bookchoice'), 'end-of-chapter choice now open');
+    await p.click('.bookchoice [data-act=book-pick][data-id=who]'); await p.waitForSelector('[data-act=book-copy]');
+    ok((await p.textContent('#reader')).includes('bei Sonnenaufgang'), 'ending follows the choice');
+    await p.click('[data-act=book-unpick][data-k="0"]'); await p.waitForSelector('.bookchoice textarea');
+    await p.fill('#own-0', 'Ich bleibe hier, bis Sie lesen.'); await p.click('.bookchoice[data-k="0"] button[type=submit]'); await p.waitForSelector('.branch.own');
+    ok((await p.textContent('.branch.own')).includes('Ich bleibe hier'), 'own words kept');
+    const picks = await p.evaluate(() => MC.Store.state.books.shelf[0].picks); ok(picks['0-0'].own && !picks['0-1'], 'path saved, later pick cleared');
+    ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
+  });
+  await test('tapping any German word shows what it means (thread, book, lookup closes)', async () => {
+    const p = await page();
+    const at = async (sel, word) => p.evaluate(([sel, word]) => { const el = document.querySelector(sel); el.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const i = n.textContent.indexOf(word); if (i >= 0) { const r = document.createRange(); r.setStart(n, i + 1); r.setEnd(n, i + 2); const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; } } return null; }, [sel, word]);
+    let pt = await at('.bubble.them .de', 'Kleid'); await p.mouse.click(pt.x, pt.y); await p.waitForSelector('.lookup');
+    let t = await p.textContent('.lookup'); ok(/Kleid/.test(t) && /dress/.test(t), t); ok(/I found your dress/.test(t), 'whole line too');
+    await p.mouse.click(5, 5); ok(await p.locator('.lookup').count() === 0, 'closes');
+    await p.click('.routes [data-act=books-new]'); await p.waitForSelector('.pitch'); await p.click('[data-act=pitch-choose] >> nth=0'); await p.click('[data-act=book-start]'); await p.waitForSelector('#reader');
+    pt = await at('#reader .dl', 'Verzeihung'); await p.mouse.click(pt.x, pt.y); await p.waitForSelector('.lookup');
+    t = await p.textContent('.lookup'); ok(/excuse me/i.test(t), t); ok(await p.locator('#reader .dl.open').count() === 1, 'line translation opened too');
+    pt = await at('.eyebrow [lang=de]', 'Anprobe'); await p.mouse.click(pt.x, pt.y); await p.waitForSelector('.lookup'); ok(/fitting/.test(await p.textContent('.lookup')), 'book title words too');
+    await p.click('.lookup [data-lk=save-w]'); ok(await p.evaluate(() => MC.Store.state.lab.phrases.some((x) => x.de === 'Anprobe')), 'word saved to Lab');
+    ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
   });
   await test('desktop keeps the current scene visible beside the phone', async () => {
     const p = await page({ viewport: { width: 1400, height: 900 } }); await p.click('.routes [data-act=game-new]'); await p.click('.dock button[data-tab=phone]');

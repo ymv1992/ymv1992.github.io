@@ -40,5 +40,5 @@
     return AI.call(state, '/game', { settings: settingsPayload(state, 'game'), slot: snap, recentLog: slot.log.slice(-12), scene: MC.GM.scene(slot), action: action, season: MC.GM.SEASON1 });
   };
   AI.pitches = (state) => AI.call(state, '/pitches', { history: state.books.pitchHistory.map((p) => p.dims), titles: state.books.pitchHistory.map((p) => p.title) });
-  AI.chapter = (state, book) => AI.call(state, '/chapter', { pitch: book.pitch, opts: book.opts, notes: book.notes, chapterIndex: book.chapters.length, previous: book.chapters.slice(-1).map((c) => ({ title: c.title, tail: c.paras.slice(-4) })) }, 180000);
+  AI.chapter = (state, book) => AI.call(state, '/chapter', { pitch: book.pitch, opts: book.opts, notes: book.notes, chapterIndex: book.chapters.length, path: MC.BK.path(book), previous: book.chapters.slice(-1).map((c) => ({ title: c.title, tail: c.paras.slice(-4) })) }, 180000);
 })(typeof window !== 'undefined' ? window : globalThis);

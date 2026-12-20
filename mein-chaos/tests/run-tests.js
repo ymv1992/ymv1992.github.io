@@ -6,7 +6,7 @@ const store = {};
 const ctx = { console, Math, Date, JSON, Promise, setTimeout, clearTimeout, Intl, Set, Map, Array, Object, Number, String, RegExp, Error,
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } };
 ctx.window = ctx; vm.createContext(ctx);
-['util', 'store', 'german', 'afterdark', 'game', 'books-data', 'books', 'scenarios', 'lab'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), ctx, { filename: f + '.js' }));
+['util', 'store', 'german', 'afterdark', 'game', 'books-data', 'books-choices', 'books', 'gloss', 'scenarios', 'lab'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), ctx, { filename: f + '.js' }));
 const MC = ctx.MC; const { U, Store, G, AD, GM, BK, BD, SC, LAB } = MC;
 let pass = 0, fail = 0;
 const test = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); } };
@@ -97,6 +97,39 @@ test('Article Morgue uses recent language first', () => { const s = fresh(); AD.
 test('Sentence Surgery checks order', () => { const s = fresh(); AD.ensure(s); const it = LAB.surgeryItem(s, U.rng(5)); assert.ok(!LAB.checkSurgery(it, it.tokens) || it.tokens.length < 2); assert.ok(LAB.checkSurgery(it, it.answer)); });
 test('Lena’s key request accepts “Bring den Schlüssel mit” (and the meaning despite a wrong article)', () => { const sc = SC.byId('drunk'); assert.strictEqual(SC.respond(sc, 'paid', 'Bring den Schlüssel mit').to, 'key'); assert.strictEqual(SC.respond(sc, 'paid', 'Bring der Schlüssel mit').to, 'key'); });
 test('Surprise Me rotates and skips the roast battle at low sarcasm', () => { const s = fresh(); const seen = new Set(); for (let i = 0; i < 7; i++) seen.add(SC.next(s, { sarcasm: 10 }).id); assert.ok(!seen.has('roast')); assert.strictEqual(seen.size, 6); });
+
+console.log('Interactive books');
+test('every starter has a mid-chapter and an end-of-chapter choice that point at real paragraphs', () => {
+  BD.STARTERS.forEach((st) => { const cs = BD.CHOICES[st.id][0]; const ch = BD.CHAPTERS[st.id][0]; assert.strictEqual(cs.length, 2, st.id); assert.ok(cs[0].after < ch.paras.length - 1 && !cs[0].end, st.id); assert.ok(cs[1].end && cs[1].after === ch.paras.length - 1, st.id); cs.forEach((c) => { assert.strictEqual(c.options.length, 3); c.options.forEach((o) => assert.ok(o.de && o.en && o.label)); }); });
+});
+test('the reader stops at an open choice and a pick reveals its branch, then rejoins the chapter', () => {
+  const s = fresh(); BK.draw(s.books); const bk = BK.start(s.books, s.books.current[0]); const c = BK.choicesFor(bk, 0)[0];
+  let lay = BK.layout(bk, 0); assert.strictEqual(lay[lay.length - 1].kind, 'choice'); assert.strictEqual(lay.filter((x) => x.kind === 'p').length, c.after + 1);
+  const alt = c.options.find((o) => !o.main); BK.pick(bk, 0, 0, { id: alt.id }); lay = BK.layout(bk, 0);
+  const ps = lay.filter((x) => x.kind === 'p').map((x) => x.i); assert.ok(lay.some((x) => x.kind === 'b' && x.text === alt.paras[0]));
+  for (let i = c.after + 1; i <= c.after + c.replace; i++) assert.ok(ps.indexOf(i) < 0, 'replaced paragraph ' + i + ' hidden');
+  assert.ok(ps.indexOf(c.after + c.replace + 1) >= 0, 'rejoins'); assert.strictEqual(lay[lay.length - 1].kind, 'choice'); assert.ok(lay[lay.length - 1].choice.end);
+});
+test('the main option keeps the printed text; own words are kept; choosing again clears later picks', () => {
+  const s = fresh(); BK.draw(s.books); const bk = BK.start(s.books, s.books.current[0]); const c = BK.choicesFor(bk, 0)[0];
+  BK.pick(bk, 0, 0, { id: c.options.find((o) => o.main).id }); let ps = BK.layout(bk, 0).filter((x) => x.kind === 'p').map((x) => x.i); assert.ok(ps.indexOf(c.after + 1) >= 0);
+  BK.pick(bk, 0, 1, { id: BK.choicesFor(bk, 0)[1].options[0].id }); assert.ok(!BK.layout(bk, 0).some((x) => x.kind === 'choice'));
+  assert.ok(/Ch\. 1:/.test(BK.prompt(bk)), 'next chapter prompt carries the path');
+  BK.pick(bk, 0, 0, { own: 'Bleib einfach hier.' }); assert.ok(!BK.pickOf(bk, 0, 1), 'later pick cleared'); assert.ok(BK.layout(bk, 0).some((x) => x.kind === 'own' && x.text === 'Bleib einfach hier.'));
+  BK.unpick(bk, 0, 0); assert.strictEqual(BK.layout(bk, 0).slice(-1)[0].kind, 'choice');
+});
+test('read straight through shows no choice cards', () => { const s = fresh(); BK.draw(s.books); const bk = BK.start(s.books, s.books.current[1], { mode: 'read straight through' }); assert.ok(!BK.layout(bk, 0).some((x) => x.kind === 'choice')); assert.strictEqual(BK.layout(bk, 0).length, bk.chapters[0].paras.length); });
+
+console.log('Pocket dictionary');
+test('every German word in the offline content has a meaning', () => {
+  const strs = []; const seen = new Set();
+  (function walk(o, k) { if (o == null) return; if (typeof o === 'string') { if (k === 'de') strs.push(o); const re = /\{([^|{}]+)\|([^{}]+)\}/g; let m; while ((m = re.exec(o))) strs.push(m[1]); return; } if (typeof o !== 'object' || seen.has(o)) return; seen.add(o); Object.keys(o).forEach((kk) => walk(o[kk], Array.isArray(o) ? k : kk)); })({ AD, GM, BD, SC, LAB, G }, '');
+  const miss = new Set(); strs.forEach((t) => (t.match(/[\p{L}’']+/gu) || []).forEach((w) => { if (!MC.GL.lookup(w)) miss.add(w); }));
+  const english = ['the', 'you', 'is', 'for', 'on', 'at', 'by', 'a', 'b', 'f', 'y'];
+  const real = Array.from(miss).filter((w) => english.indexOf(w.toLowerCase()) < 0);
+  assert.deepStrictEqual(JSON.stringify(real), '[]');
+});
+test('forms, contractions and compounds resolve', () => { ['Schick’s', 'Mantels', 'Hausschlüssel', 'gelesen', 'Kaffeetassen'].forEach((w) => assert.ok(MC.GL.lookup(w), w)); assert.ok(/coat/.test(MC.GL.lookup('Mantel').en)); assert.ok(/not “will”/.test(MC.GL.lookup('will').en)); });
 
 console.log('Storage');
 test('export → delete one scope → import restores it; other scopes untouched', () => { const s = fresh(); GM.newSlot(s); AD.ensure(s); const dump = Store.exportJSON(['game']); Store.deleteScope('game'); assert.strictEqual(Store.state.game.slots.length, 0); assert.ok(Store.state.afterdark.threads.length); Store.importJSON(dump); assert.strictEqual(Store.state.game.slots.length, 1); });

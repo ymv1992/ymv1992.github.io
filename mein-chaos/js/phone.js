@@ -34,7 +34,7 @@
       routesHTML(true) +
       '<div class="thread ' + (st.translation === 'always' ? 'always-en' : '') + '" id="thread" aria-live="polite">' + threadHTML(t) + '</div>' +
       (P.polish ? polishHTML() : '') +
-      (!t.draft && t.chips && t.chips.length && !t.messages.some((m) => m.from === 'yira') ? '<div class="chips" id="chips" aria-label="Suggested replies">' + t.chips.map((c, i) => '<button class="chip" data-act="chip" data-i="' + i + '"><b>' + U.esc(c.tone) + '</b>' + U.esc(c.de) + '</button>').join('') + '</div>' : '') +
+      (!t.draft && t.chips && t.chips.length && !t.messages.some((m) => m.from === 'yira') ? '<div class="chips' + (P.chipsEn ? ' show-en' : '') + '" id="chips" aria-label="Suggested replies">' + t.chips.map((c, i) => '<button class="chip" data-act="chip" data-i="' + i + '"><b>' + U.esc(c.tone) + '</b>' + U.esc(c.de) + '<span class="en">' + U.esc(c.en || '') + '</span></button>').join('') + (set().translation !== 'never' ? '<button class="chip en-toggle" data-act="chips-en" aria-pressed="' + !!P.chipsEn + '">' + (P.chipsEn ? 'Hide English' : 'EN · what do these mean?') + '</button>' : '') + '</div>' : '') +
       '<form class="composer" id="composer" autocomplete="off"><button type="button" class="icon" data-act="mic" aria-label="Speak (push to talk)">' + UI.icon('mic') + '</button>' +
       '<label class="sr" for="draft">Message to Axel</label><textarea id="draft" rows="1" placeholder="Nachricht…">' + U.esc(t.draft || '') + '</textarea>' +
       '<button type="button" class="icon" data-act="polish" aria-label="Privately polish my German" title="Polish privately">' + UI.icon('spark') + '</button>' +
@@ -60,7 +60,7 @@
     if (m.from === 'yira') {
       const fb = UI.feedbackStore[m.id] || m.fb;
       const corr = MC.Store.settingsFor('afterdark').corrections;
-      let h = '<div class="bubble me" id="m-' + m.id + '">' + U.esc(m.text) + (m.call ? '<div class="tiny faint">said on call</div>' : '') + '</div>';
+      let h = '<div class="bubble me" id="m-' + m.id + '">' + (U.isGerman(m.text) ? UI.de(m.text) : U.esc(m.text)) + (m.call ? '<div class="tiny faint">said on call</div>' : '') + '</div>';
       if (fb && corr !== 'off') {
         if (corr === 'inline') h += UI.whyHTML(fb, m.id);
         else h += '<div class="row" style="justify-content:flex-end;margin:-2px 8px 4px"><button class="bubble-why tiny faint" style="background:none;border:0" data-act="why" data-id="' + m.id + '" aria-expanded="' + !!P.openWhy[m.id] + '">Why?</button></div>' + (P.openWhy[m.id] ? UI.whyHTML(fb, m.id) : '');
@@ -70,7 +70,7 @@
     const vo = m.voice ? '<div class="play"><button data-act="play" data-id="' + m.id + '" aria-label="Play voice note">' + UI.icon('play') + '</button><span class="wave" aria-hidden="true"></span><span class="tiny faint">voice</span></div>' : '';
     const showTranscript = !m.voice || S().settings.captions;
     return '<div class="bubble them' + (m.voice ? ' voice' : '') + '" id="m-' + m.id + '" data-id="' + m.id + '">' + vo +
-      (showTranscript ? '<div class="' + (m.voice ? 'transcript' : 'de') + '">' + U.esc(m.de) + '</div>' : '') +
+      (showTranscript ? '<div class="' + (m.voice ? 'transcript' : 'de') + '" lang="de" data-en="' + U.esc(m.en || '') + '" data-src="After Dark">' + U.esc(m.de) + '</div>' : '') +
       '<div class="en">' + U.esc(m.en || '') + '</div>' +
       '<div class="meta">' + (set().translation !== 'never' ? '<button data-act="reveal" data-id="' + m.id + '" aria-label="Show English">EN</button>' : '') + '<button data-act="save-bubble" data-id="' + m.id + '" aria-label="Save to Lab">+ Lab</button>' + (m.call ? '<span class="tiny faint">on call</span>' : '') + '</div></div>';
   }
@@ -120,6 +120,7 @@
     const t = AD.ensure(S());
     switch (act) {
       case 'chip': { const c = t.chips[+el.dataset.i]; P.send(c.de, { hinted: c.de }); return true; }
+      case 'chips-en': P.chipsEn = !P.chipsEn; MC.App.render(); return true;
       case 'reveal': { const b = document.getElementById('m-' + el.dataset.id); b.classList.toggle('show-en'); return true; }
       case 'save-bubble': { const m = t.messages.find((x) => x.id === el.dataset.id); if (m) UI.savePhrase(m.de, m.en, 'After Dark'); return true; }
       case 'why': P.openWhy[el.dataset.id] = !P.openWhy[el.dataset.id]; MC.App.render(); return true;
@@ -192,8 +193,8 @@
   };
   P.portraitInfo = function () {
     const p = MC.Store.getPortrait();
-    UI.modal('<div style="text-align:center">' + UI.portrait('xl') + '</div><h2 style="margin-top:12px">Axel König</h2><p class="small muted">' + (p ? 'Still portrait cropped from your reference sheet (right-hand close-up). Expressive stills and live animation need an image service, which isn’t connected, so the same reference portrait is used everywhere.' : 'No reference image yet. Add the character sheet (image.webp) and the right-hand close-up becomes his contact portrait. Until then he appears as a monogram, never as a substitute face.') + '</p>' +
-      '<div class="row"><button class="btn" data-act="upload-portrait">' + (p ? 'Replace reference' : 'Add reference image') + '</button><button class="btn ghost" data-act="tab" data-tab="settings">Adjust crop</button><span class="spacer"></span><button class="btn ghost" data-close>Close</button></div>', { label: 'Axel’s contact card' });
+    UI.modal('<div style="text-align:center">' + UI.portrait('xl') + '</div><h2 style="margin-top:12px">Axel König</h2><p class="small muted">' + (p ? 'Still portrait cropped from ' + (p.builtin ? 'his character sheet' : 'your reference image') + ' (right-hand close-up). Expressive stills and live animation need an image service, which isn’t connected, so the same reference portrait is used everywhere.' : 'No reference image yet. Add the character sheet (image.webp) and the right-hand close-up becomes his contact portrait. Until then he appears as a monogram, never as a substitute face.') + '</p>' +
+      '<div class="row"><button class="btn" data-act="upload-portrait">' + (p && !p.builtin ? 'Replace reference' : 'Use my own image') + '</button><button class="btn ghost" data-act="tab" data-tab="settings">Adjust crop</button><span class="spacer"></span><button class="btn ghost" data-close>Close</button></div>', { label: 'Axel’s contact card' });
   };
 
   /* ---------- contacts ---------- */
@@ -235,7 +236,7 @@
     ov.innerHTML = '<div class="call ' + (MC.V.speaking ? 'speaking' : '') + '" role="dialog" aria-modal="true" aria-label="Call with Axel">' +
       '<div class="lbl">Still portrait · ' + U.esc(MC.V.canSpeak() ? MC.V.voiceLabel() : 'no speech available, captions only') + '. Not a live video call.</div>' +
       UI.portrait('xl') + '<div class="name">Axel</div>' +
-      '<div class="caption" aria-live="polite">' + (cur && c.captions ? U.esc(cur.de) + (c.translate ? '<span class="en">' + U.esc(cur.en) + '</span>' : '') : (cur ? '<span class="faint small">captions off</span>' : '<span class="faint small">…</span>')) + '</div>' +
+      '<div class="caption" aria-live="polite">' + (cur && c.captions ? UI.de(cur.de, cur.en) + (c.translate ? '<span class="en">' + U.esc(cur.en) + '</span>' : '') : (cur ? '<span class="faint small">captions off</span>' : '<span class="faint small">…</span>')) + '</div>' +
       '<div class="controls">' +
       '<button class="btn sm" data-c="replay">Replay</button><button class="btn sm" data-c="speed">' + (c.rate < 1 ? '½ speed' : 'Normal speed') + '</button>' +
       '<button class="btn sm" data-c="captions" aria-pressed="' + c.captions + '">Captions ' + (c.captions ? 'on' : 'off') + '</button><button class="btn sm" data-c="translate" aria-pressed="' + c.translate + '">Translate ' + (c.translate ? 'on' : 'off') + '</button>' +

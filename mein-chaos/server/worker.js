@@ -32,7 +32,7 @@ const SCHEMAS = {
     title: S.str, location: S.str, relationship: S.str, trope: S.str, problem: S.str, de: S.str, en: S.str, tone: S.str, intensity: S.str, length: S.str, hook: S.str,
     dims: S.obj({ setting: S.str, relationship: S.str, inciting: S.str, conflict: S.str, device: S.str, resolution: S.str }),
   })) }),
-  chapter: S.obj({ title: S.str, paras: S.arr(S.str), vocab: S.arr(S.arr(S.str)), notes: S.obj({ outline: S.str, timeline: S.arr(S.str), promises: S.arr(S.str), ending: S.str }) }),
+  chapter: S.obj({ title: S.str, paras: S.arr(S.str), choices: S.arr(S.obj({ after: { type: "integer" }, replace: { type: "integer" }, end: S.bool, prompt: S.str, options: S.arr(S.obj({ id: S.str, label: S.str, de: S.str, en: S.str, main: S.bool, paras: S.arr(S.str), next: S.str })), own: S.arr(S.str) })), vocab: S.arr(S.arr(S.str)), notes: S.obj({ outline: S.str, timeline: S.arr(S.str), promises: S.arr(S.str), ending: S.str }) }),
   check: S.obj({ ok: S.bool, issues: S.arr(S.str) }),
 };
 

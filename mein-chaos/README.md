@@ -12,7 +12,11 @@ It is plain HTML, CSS and JavaScript with no build step. Everything is stored in
 
 ## Add Axel's reference
 
-Settings → **Add reference image** → choose `image.webp` (the character sheet). The right-hand close-up becomes his contact portrait; adjust the crop sliders if needed. The image stays on this device. Until it's added he appears as a monogram, never a stand-in face.
+Axel's character sheet ships with the app (`assets/axel-reference.webp`); the right-hand close-up is his contact and call portrait. Adjust the crop in Settings, or choose **Use my own image** to replace it on one device only (stored in localStorage). Note that the bundled sheet is published with the site.
+
+## Tap any German word
+
+Every piece of German in the app (texts from Axel, your own German messages, call captions, story dialogue, book titles, choices, vocabulary, Lab phrases) can be tapped. A small card shows that word's meaning (from an offline dictionary of every German word in the local content, with forms, contractions and compounds), the whole line in English where known, “every word in this line”, a device-voice play button and + Lab for the word or the line. Words the dictionary doesn't know, such as new Live AI text, say so honestly and still show the line's translation.
 
 ## What works offline (no setup)
 
@@ -20,7 +24,7 @@ Settings → **Add reference image** → choose `image.webp` (the character shee
 |---|---|---|
 | After Dark | Opens on the 00:17 dress thread. Tap-to-reveal English, four reply chips, free text in German/English/mixed, push-to-talk, private polish (never sends a rewrite without your tap), silent “Why?” corrections, voice notes (device voice with transcript), call view, Continue as prose, Make this a book, 10 rotating conversation starters. Replies come from a labelled local script that follows your pace and honours pauses. | Open-ended conversation, prose written from the actual thread |
 | Ewig Dein | Episodes 1–3 fully playable: all five opening routes, free actions, inspectable objects, the wardrobe knock, the agency call, Ingrid's breakfast or the intercepted invitation. Separate save slots, Continue / New Game, rewind, branch, evidence board with private notes, spoiler-free recap, Berlin phone (contacts appear only once met, calendar, evidence). | Episodes 4–25 and later seasons. The writer-only season notes live only in the server prompt. |
-| Midnight Books | The five starter books with a full first chapter each (~900–1,000 words), five-pitch draws from a local pool of 30 premises with the novelty rule, pin / combine / type your own / Surprise me, My Books shelf, exact-paragraph bookmarks, bilingual / German-only / English-only views, read-aloud, vocabulary drawer, skip intimate passages. | Later chapters, unlimited new pitches. Without it, “Copy prompt” gives you a ready-made chapter prompt. |
+| Midnight Books | The five starter books with a full first chapter each (~900–1,000 words), each with two interactive choice points (one mid-chapter that branches and rejoins, one that ends the chapter and steers the next); choose an option, answer in your own words (typed or spoken, quietly corrected), or “choose again”; the path is saved per book and sent to the storyteller for the next chapter. “Read straight through” turns the choices off. five-pitch draws from a local pool of 30 premises with the novelty rule, pin / combine / type your own / Surprise me, My Books shelf, exact-paragraph bookmarks, bilingual / German-only / English-only views, read-aloud, vocabulary drawer, skip intimate passages. | Later chapters, unlimited new pitches. Without it, “Copy prompt” gives you a ready-made chapter prompt. |
 | Lab | All eight stations with real exercises using your recent language, spaced review (later this session, then about 1/3/7/14/30 days), manual entry, per-skill estimates from real attempts, “what you can now say”, independent-use tracking. Surprise Me: 7 side scenarios with objective, complication, free response, alternate solution, ending and replay, with separate noise and speech-speed controls. | Richer German feedback |
 | Settings | Presets and 0–100 sliders, per mode or global, level A1–C2, immersion, translations, correction style, pacing, voice speed, text size, reduced motion, sound, captions. Export / import / inspect / delete by scope. | — |
 
