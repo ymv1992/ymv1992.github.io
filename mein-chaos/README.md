@@ -1,0 +1,46 @@
+# Mein Chaos · Ewig Dein
+
+A private, mobile-first German-learning romance for Yira: a fictional phone with Axel (After Dark), a playable Berlin series (Ewig Dein), a standalone adult romance library (Midnight Books) and a German Lab.
+
+It is plain HTML, CSS and JavaScript with no build step. Everything is stored in your browser. Optional Live AI goes through a small server you deploy yourself (`server/`), so no API key ever reaches the page.
+
+## Run it
+
+- **Hosted:** `https://<your-pages-domain>/mein-chaos/` (GitHub Pages serves it as static files).
+- **Locally:** `cd mein-chaos && python3 -m http.server 8000`, then open `http://localhost:8000/`.
+- **Tests:** `node mein-chaos/tests/run-tests.js` (36 unit tests) and `node mein-chaos/tests/e2e.js` (14 browser tests, needs Playwright + Chromium).
+
+## Add Axel's reference
+
+Settings → **Add reference image** → choose `image.webp` (the character sheet). The right-hand close-up becomes his contact portrait; adjust the crop sliders if needed. The image stays on this device. Until it's added he appears as a monogram, never a stand-in face.
+
+## What works offline (no setup)
+
+| Area | Offline | Needs Live AI |
+|---|---|---|
+| After Dark | Opens on the 00:17 dress thread. Tap-to-reveal English, four reply chips, free text in German/English/mixed, push-to-talk, private polish (never sends a rewrite without your tap), silent “Why?” corrections, voice notes (device voice with transcript), call view, Continue as prose, Make this a book, 10 rotating conversation starters. Replies come from a labelled local script that follows your pace and honours pauses. | Open-ended conversation, prose written from the actual thread |
+| Ewig Dein | Episodes 1–3 fully playable: all five opening routes, free actions, inspectable objects, the wardrobe knock, the agency call, Ingrid's breakfast or the intercepted invitation. Separate save slots, Continue / New Game, rewind, branch, evidence board with private notes, spoiler-free recap, Berlin phone (contacts appear only once met, calendar, evidence). | Episodes 4–25 and later seasons. The writer-only season notes live only in the server prompt. |
+| Midnight Books | The five starter books with a full first chapter each (~900–1,000 words), five-pitch draws from a local pool of 30 premises with the novelty rule, pin / combine / type your own / Surprise me, My Books shelf, exact-paragraph bookmarks, bilingual / German-only / English-only views, read-aloud, vocabulary drawer, skip intimate passages. | Later chapters, unlimited new pitches. Without it, “Copy prompt” gives you a ready-made chapter prompt. |
+| Lab | All eight stations with real exercises using your recent language, spaced review (later this session, then about 1/3/7/14/30 days), manual entry, per-skill estimates from real attempts, “what you can now say”, independent-use tracking. Surprise Me: 7 side scenarios with objective, complication, free response, alternate solution, ending and replay, with separate noise and speech-speed controls. | Richer German feedback |
+| Settings | Presets and 0–100 sliders, per mode or global, level A1–C2, immersion, translations, correction style, pacing, voice speed, text size, reduced motion, sound, captions. Export / import / inspect / delete by scope. | — |
+
+Honest limits: the voice is the browser's built-in German text-to-speech, labelled as such. The call view is a still portrait with that audio and captions, not a live call. Speech input is the browser's recognizer; the Pronunciation Chamber shows its transcript, not a score. Expressive stills and animation need an image service, which isn't connected.
+
+## Turn on Live AI
+
+1. Deploy the server: see `server/README.md` (Cloudflare Workers; the key is a Worker secret).
+2. Settings → Live AI → paste the server address → **Test connection** → **Turn Live AI on…**. You'll see exactly what leaves the device before it turns on.
+
+## Files
+
+| Path | Purpose |
+|---|---|
+| `js/util.js`, `js/store.js` | Helpers; versioned localStorage state with a separate slice and id per mode, export/import/scoped delete |
+| `js/german.js` | Lexicon (nouns with article and plural), rule-based silent corrections, spaced review, skill estimates, independent-use tracking |
+| `js/afterdark.js` | After Dark opening, reply chips, local responder, starters, local prose |
+| `js/game.js` | Ewig Dein engine and episodes 1–3 |
+| `js/books-data.js`, `js/books.js` | Pitch dimensions, five starter chapters, pitch generator with the novelty rule, shelf and bookmarks |
+| `js/scenarios.js`, `js/lab.js` | Surprise Me scenarios and Lab exercise generators |
+| `js/voice.js`, `js/ai.js` | Device speech and recognition; Live AI client and disclosure |
+| `js/ui.js`, `js/phone.js`, `js/views-*.js`, `js/app.js` | Interface |
+| `server/` | Cloudflare Worker: storyteller, German feedback and continuity checker as separate calls |

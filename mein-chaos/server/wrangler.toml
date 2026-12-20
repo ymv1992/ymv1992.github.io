@@ -1,0 +1,9 @@
+name = "mein-chaos"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# The site allowed to call this server, e.g. "https://ymv1992.github.io"
+ALLOWED_ORIGIN = "https://ymv1992.github.io"
+# Set the key with:  npx wrangler secret put ANTHROPIC_API_KEY

@@ -3,3 +3,5 @@
 # keep its source and docs out of the Pages build.
 exclude:
   - points-paradise
+  - mein-chaos/server
+  - mein-chaos/tests
