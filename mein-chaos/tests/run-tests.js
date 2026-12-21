@@ -6,7 +6,7 @@ const store = {};
 const ctx = { console, Math, Date, JSON, Promise, setTimeout, clearTimeout, Intl, Set, Map, Array, Object, Number, String, RegExp, Error,
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } };
 ctx.window = ctx; vm.createContext(ctx);
-['util', 'store', 'german', 'afterdark', 'game', 'books-data', 'books-choices', 'books', 'gloss', 'scenarios', 'lab'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), ctx, { filename: f + '.js' }));
+['util', 'store', 'german', 'afterdark', 'game', 'books-data', 'books-choices', 'books', 'gloss', 'phrasebook', 'scenarios', 'lab'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), ctx, { filename: f + '.js' }));
 const MC = ctx.MC; const { U, Store, G, AD, GM, BK, BD, SC, LAB } = MC;
 let pass = 0, fail = 0;
 const test = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); } };
@@ -130,6 +130,25 @@ test('every German word in the offline content has a meaning', () => {
   assert.deepStrictEqual(JSON.stringify(real), '[]');
 });
 test('forms, contractions and compounds resolve', () => { ['Schick’s', 'Mantels', 'Hausschlüssel', 'gelesen', 'Kaffeetassen'].forEach((w) => assert.ok(MC.GL.lookup(w), w)); assert.ok(/coat/.test(MC.GL.lookup('Mantel').en)); assert.ok(/not “will”/.test(MC.GL.lookup('will').en)); });
+
+console.log('English → German');
+test('common English texts translate offline into natural du-German', () => {
+  const t = (x) => MC.PB.translate(x);
+  assert.strictEqual(t('I miss you').full, 'Ich vermisse dich.');
+  assert.strictEqual(t('Bring the dress. Stay for breakfast!').full, 'Bring das Kleid mit. Bleib zum Frühstück.');
+  assert.strictEqual(t("I'm cold").full, 'Mir ist kalt.');
+  assert.strictEqual(t('hey babe, are you awake?').full, 'Bist du noch wach?');
+  assert.strictEqual(t('Can we slow down?').full, 'Können wir langsamer machen?');
+});
+test('a sentence outside the phrasebook is not faked: it gets word help instead', () => {
+  const r = MC.PB.translate('I want to buy a new coat for winter'); assert.strictEqual(r.full, null);
+  const w = r.parts[0].words; assert.ok(w.some((x) => x.en === 'coat' && x.de[0] === 'der Mantel'));
+});
+test('English is detected for the translate offer; German is not', () => { assert.ok(MC.PB.looksEnglish('where are you')); assert.ok(MC.PB.looksEnglish('im cold')); assert.ok(!MC.PB.looksEnglish('Ich vermisse dich')); assert.ok(!MC.PB.looksEnglish('Schick’s mit der Post.')); });
+test('the phrasebook German itself is covered by the pocket dictionary', () => {
+  const miss = new Set(); MC.PB.ENTRIES.forEach((e) => (e.de.match(/[\p{L}’']+/gu) || []).forEach((w) => { if (!MC.GL.lookup(w)) miss.add(w); }));
+  assert.strictEqual(JSON.stringify(Array.from(miss)), '[]');
+});
 
 console.log('Storage');
 test('export → delete one scope → import restores it; other scopes untouched', () => { const s = fresh(); GM.newSlot(s); AD.ensure(s); const dump = Store.exportJSON(['game']); Store.deleteScope('game'); assert.strictEqual(Store.state.game.slots.length, 0); assert.ok(Store.state.afterdark.threads.length); Store.importJSON(dump); assert.strictEqual(Store.state.game.slots.length, 1); });

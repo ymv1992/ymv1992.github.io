@@ -18,6 +18,10 @@ Axel's character sheet ships with the app (`assets/axel-reference.webp`); the ri
 
 Every text from Axel has **▶ Hear** (plays it like a voice note) and **Translate**; the **Translate** button in the chat header shows English under every message at once. The voice is a German voice built into the device, pitched lower and slower, with a voice picker, depth and pace in Settings → Axel’s voice (male voices such as Microsoft Conrad/Killian or Apple Markus/Yannick are chosen first when present). It is labelled as a device voice: a recorded or cloned character voice needs a separate text-to-speech service, which is not connected.
 
+## Write in English, send in German
+
+When you type English in the chat, **Translate to German** appears above the message box (it is also offered in the private polish). Nothing is sent until you choose **Send this**, **Edit first** or **Send my English**. Offline, a phrasebook of about 190 common texting lines translates whole sentences into natural du-German, marks close matches so you can check the meaning, and for anything it doesn't cover shows the German words you can use rather than a made-up translation. With Live AI on, the server's `/translate` route returns natural and simpler versions with an English back-translation and a learning note.
+
 ## Tap any German word
 
 Every piece of German in the app (texts from Axel, your own German messages, call captions, story dialogue, book titles, choices, vocabulary, Lab phrases) can be tapped. A small card shows that word's meaning (from an offline dictionary of every German word in the local content, with forms, contractions and compounds), the whole line in English where known, “every word in this line”, a device-voice play button and + Lab for the word or the line. Words the dictionary doesn't know, such as new Live AI text, say so honestly and still show the line's translation.

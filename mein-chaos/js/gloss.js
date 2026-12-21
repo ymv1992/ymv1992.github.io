@@ -835,6 +835,69 @@ hundertdreißig|a hundred and thirty
 reaktion|die Reaktion — reaction
 straßen|die Straßen — streets (die Straße)
 karen|Karen (name)
+hey|hey
+winter|der Winter — winter
+sommer|der Sommer — summer
+kaufen|to buy
+neu|new
+träum|dream (du-command: träum was Schönes = sweet dreams)
+schönes|something nice (was Schönes)
+total|totally, completely
+wann|when (question)
+vermisse|miss; I miss (vermissen)
+beweis|prove (du-command); der Beweis — proof
+zwing|force (du-command: zwingen)
+gern|gladly; Gern geschehen = you’re welcome; das hättest du gern = you wish
+netter|nice (ein netter Versuch)
+versuch|der Versuch — try, attempt
+unglaublich|unbelievable
+kalt|cold (mir ist kalt = I’m cold)
+hunger|der Hunger — hunger (Hunger haben = to be hungry)
+langweilig|boring (mir ist langweilig = I’m bored)
+eifersüchtig|jealous
+tut|does (tun); tut mir leid = I’m sorry
+leid|tut mir leid = I’m sorry
+danke|thanks
+geschehen|happened; gern geschehen = you’re welcome
+man|one, you (people in general)
+korrigier|correct (du-command: korrigieren)
+später|later
+gleich|right away, in a moment; same
+arbeit|die Arbeit — work
+warte|wait; I wait (warten)
+beeil|beeil dich — hurry up (sich beeilen)
+bald|soon (bis bald = see you soon)
+früh|early
+arbeiten|to work
+geh|go (du-command); casual ich geh = I go
+küss|kiss (du-command: küssen)
+fest|tight, firm (halt mich fest = hold me tight)
+küssen|to kiss
+gefällt|pleases (gefallen: das gefällt mir = I like that)
+lustig|funny
+romantisch|romantic
+rotwerden|das Rotwerden — blushing
+glücklich|happy
+vertraue|trust; I trust (vertrauen)
+vertraust|you trust (vertrauen)
+spaß|der Spaß — fun; ich mach nur Spaß = I’m only joking
+egal|doesn’t matter; ist mir egal = I don’t care
+ruhe|die Ruhe — peace, quiet (lass mich in Ruhe = leave me alone)
+brauch|need (casual: ich brauch)
+moment|der Moment — moment
+ausgehen|to go out
+film|der Film — film, movie
+schauen|to watch, look
+absicht|die Absicht — intention; das war Absicht = that was on purpose
+hoffnungen|die Hoffnungen — hopes (mach dir keine Hoffnungen = don’t get any ideas)
+überrasch|surprise (du-command: überraschen)
+zeig|show (du-command: zeigen); zeig’s mir = show me
+trau|trau dich — I dare you (sich trauen)
+geburtstag|der Geburtstag — birthday
+glück|das Glück — luck; happiness
+pass|pass auf dich auf — take care (aufpassen)
+betrunken|drunk
+abholen|to pick up (someone)
 rate|guess (raten: rate mal = have a guess)
 roast|der Roast — roast (loanword from English)
 why|“Why?” — the app’s explanation button

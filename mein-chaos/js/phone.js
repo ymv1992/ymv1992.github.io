@@ -34,7 +34,8 @@
       '<button class="icon" data-act="thread-menu" aria-label="Conversation options">' + UI.icon('more') + '</button></header>' +
       routesHTML(true) +
       '<div class="thread ' + (st.translation === 'always' ? 'always-en' : '') + '" id="thread" aria-live="polite">' + threadHTML(t) + '</div>' +
-      (P.polish ? polishHTML() : '') +
+      (P.polish ? polishHTML() : '') + (P.trans ? transHTML() : '') +
+      '<div class="tr-hint" id="tr-hint"' + (!P.trans && t.draft && MC.PB.looksEnglish(t.draft) ? '' : ' hidden') + '><span class="small muted">Writing in English?</span><button type="button" class="btn sm gold" data-act="translate-draft">Translate to German</button></div>' +
       (!t.draft && t.chips && t.chips.length && !t.messages.some((m) => m.from === 'yira') ? '<div class="chips' + (P.chipsEn ? ' show-en' : '') + '" id="chips" aria-label="Suggested replies">' + t.chips.map((c, i) => '<button class="chip" data-act="chip" data-i="' + i + '"><b>' + U.esc(c.tone) + '</b>' + U.esc(c.de) + '<span class="en">' + U.esc(c.en || '') + '</span></button>').join('') + (set().translation !== 'never' ? '<button class="chip en-toggle" data-act="chips-en" aria-pressed="' + !!P.chipsEn + '">' + (P.chipsEn ? 'Hide English' : 'EN · what do these mean?') + '</button>' : '') + '</div>' : '') +
       '<form class="composer" id="composer" autocomplete="off"><button type="button" class="icon" data-act="mic" aria-label="Speak (push to talk)">' + UI.icon('mic') + '</button>' +
       '<label class="sr" for="draft">Message to Axel</label><textarea id="draft" rows="1" placeholder="Nachricht…">' + U.esc(t.draft || '') + '</textarea>' +
@@ -42,7 +43,7 @@
       '<button type="submit" class="icon send" aria-label="Send">' + UI.icon('send') + '</button></form>';
     const th = root.querySelector('#thread'); th.scrollTop = th.scrollHeight;
     const ta = root.querySelector('#draft');
-    ta.addEventListener('input', () => { t.draft = ta.value; autosize(ta); MC.Store.save(); const ch = root.querySelector('#chips'); if (ch) ch.hidden = !!ta.value; });
+    ta.addEventListener('input', () => { t.draft = ta.value; autosize(ta); MC.Store.save(); const ch = root.querySelector('#chips'); if (ch) ch.hidden = !!ta.value; const h = root.querySelector('#tr-hint'); if (h) h.hidden = !!P.trans || !MC.PB.looksEnglish(ta.value); });
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in g)) { e.preventDefault(); P.send(ta.value); } });
     autosize(ta);
     root.querySelector('#composer').addEventListener('submit', (e) => { e.preventDefault(); P.send(ta.value); });
@@ -78,16 +79,56 @@
   function polishHTML() {
     const p = P.polish;
     return '<div class="polish fade-in" role="region" aria-label="Private polish"><div class="small faint">Only you see this. Nothing is sent until you choose.</div>' +
-      (p.fb ? '<div style="margin:6px 0"><span class="faint small">Natural:</span> <b>' + U.esc(p.fb.natural) + '</b></div><div class="small muted">' + U.esc(p.fb.changes[0].why) + '</div>' : '<div style="margin:6px 0" class="small">This already reads naturally.' + (U.isGerman(p.text) ? '' : ' (It looks like English. Axel will follow it; it just won’t count as German practice.)') + '</div>') +
+      (p.fb ? '<div style="margin:6px 0"><span class="faint small">Natural:</span> <b>' + U.esc(p.fb.natural) + '</b></div><div class="small muted">' + U.esc(p.fb.changes[0].why) + '</div>' : '<div style="margin:6px 0" class="small">This already reads naturally.' + (U.isGerman(p.text) ? '' : ' (It looks like English. Axel will follow it; it just won’t count as German practice.) <button class="linkbtn" data-act="translate-draft">Translate it to German</button>') + '</div>') +
       '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="polish-asis">Send as written</button>' + (p.fb ? '<button class="btn sm primary" data-act="polish-use">Send polished</button>' : '') + '<button class="btn sm ghost" data-act="polish-close">Keep editing</button></div></div>';
   }
 
+  /* ---------- English → German, privately, before anything is sent ---------- */
+  function trOption(de, en, label, k) {
+    return '<div class="tr-opt"><div class="tiny faint">' + U.esc(label) + '</div><div class="tr-de">' + UI.de(de, en) + '</div>' + (en ? '<div class="small muted">' + U.esc(en) + '</div>' : '') +
+      '<div class="row" style="margin-top:6px"><button class="btn sm primary" data-act="tr-send" data-k="' + k + '">Send this</button><button class="btn sm" data-act="tr-edit" data-k="' + k + '">Edit first</button>' + (MC.V.canSpeak() ? '<button class="btn sm ghost" data-act="tr-hear" data-k="' + k + '">▶ Hear</button>' : '') + '</div></div>';
+  }
+  function transHTML() {
+    const tr = P.trans; let h = '<div class="polish trans fade-in" role="region" aria-label="Translate to German"><div class="row"><b class="small">In German</b><span class="spacer"></span><span class="tiny faint">Only you see this. Nothing is sent until you choose.</span></div>' +
+      '<div class="small faint" style="margin:4px 0 8px">You wrote: ' + U.esc(tr.text) + '</div>';
+    if (tr.loading) return h + '<div class="small muted">Translating…</div></div>';
+    tr.opts = [];
+    if (tr.ai) {
+      tr.ai.options.forEach((o) => { tr.opts.push(o.de); h += trOption(o.de, o.en, o.style === 'simpler' ? 'Simpler' : o.style === 'bolder' ? 'Bolder' : 'Natural', tr.opts.length - 1); });
+      if (tr.ai.note) h += '<div class="small" style="margin-top:6px">' + U.esc(tr.ai.note) + '</div>';
+      h += '<div class="tiny faint" style="margin-top:6px">Translated by Live AI.</div>';
+    } else {
+      const r = tr.local;
+      if (r.full) {
+        tr.opts.push(r.full);
+        h += trOption(r.full, r.parts.map((p) => p.match.en).join(' · '), r.exact ? 'From the phrasebook' : 'Closest phrasebook match: check the English below says what you mean', 0);
+        r.parts.forEach((p) => { if (p.match.note) h += '<div class="tiny faint">' + U.esc(p.match.note) + '</div>'; });
+      } else {
+        const partial = r.parts.map((p) => (p.match ? p.match.de : p.src)).join(' ');
+        h += r.parts.map((p) => '<div class="tr-part"><div class="small">' + U.esc(p.src) + '</div>' + (p.match ? '<div class="tr-de">' + UI.de(p.match.de, p.match.en) + (p.match.exact ? '' : ' <span class="tiny faint">(close: “' + U.esc(p.match.en) + '”)</span>') + '</div>'
+          : '<div class="tiny faint">Not in the offline phrasebook. Words you can use:</div><div class="tr-words">' + p.words.map((w) => '<span class="chip sm">' + U.esc(w.en) + ' → ' + (w.de.length ? w.de.map((d) => '<span lang="de">' + U.esc(d) + '</span>').join(' / ') : '<span class="faint">?</span>') + '</span>').join('') + '</div>') + '</div>').join('');
+        tr.opts.push(partial);
+        h += '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="tr-edit" data-k="0">Put what I have in my message</button></div>' +
+          '<div class="tiny faint" style="margin-top:6px">' + (MC.AI.enabled(S()) ? 'Live AI couldn’t be reached, so this is the offline phrasebook.' : 'The offline phrasebook covers common texting lines. For full translations of anything you write, turn on Live AI in Settings.') + '</div>';
+      }
+    }
+    return h + '<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act="tr-asis">Send my English</button><button class="btn sm ghost" data-act="tr-close">Keep editing</button></div></div>';
+  }
+  P.translateDraft = async function (text) {
+    P.polish = null; P.trans = { text: text, loading: MC.AI.enabled(S()), local: MC.PB.translate(text) };
+    MC.App.render();
+    if (MC.AI.enabled(S())) {
+      try { const t = AD.ensure(S()); const r = await MC.AI.translate(S(), text, t.messages.slice(-6).map((m) => m.from === 'yira' ? 'Yira: ' + m.text : 'Axel: ' + m.de)); if (P.trans && P.trans.text === text) P.trans.ai = r && r.options && r.options.length ? r : null; }
+      catch (e) { /* offline phrasebook below */ }
+      if (P.trans && P.trans.text === text) { P.trans.loading = false; MC.App.render(); }
+    }
+  };
   P.send = async function (raw, opts) {
     opts = opts || {};
     const text = String(raw || '').trim(); if (!text || P.busy) return;
     const t = AD.ensure(S());
     const msg = { id: U.uid('m'), from: 'yira', text: text, at: U.now(), call: !!opts.call };
-    t.messages.push(msg); t.draft = ''; P.polish = null;
+    t.messages.push(msg); t.draft = ''; P.polish = null; P.trans = null;
     const hinted = opts.hinted || null;
     MC.Store.save();
     P.busy = true; MC.App.render();
@@ -141,6 +182,12 @@
       case 'polish': { const ta = document.getElementById('draft'); const v = ta.value.trim(); if (!v) { UI.toast('Write something first'); return true; } P.polish = { text: v, fb: null }; UI.feedbackFor(v, 'afterdark').then((fb) => { P.polish = { text: v, fb: fb && fb.natural !== fb.original ? fb : null }; MC.App.render(); }); return true; }
       case 'polish-asis': P.send(P.polish.text); return true;
       case 'polish-use': P.send(P.polish.fb.natural, { hinted: P.polish.fb.natural }); return true;
+      case 'translate-draft': { const v = (document.getElementById('draft') || {}).value || t.draft || ''; if (!v.trim()) { UI.toast('Write something first'); return true; } P.translateDraft(v.trim()); return true; }
+      case 'tr-send': { const de = P.trans.opts[+el.dataset.k]; P.send(de, { hinted: de }); return true; }
+      case 'tr-edit': { t.draft = P.trans.opts[+el.dataset.k]; P.trans = null; MC.Store.save(); MC.App.render(); const ta = document.getElementById('draft'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return true; }
+      case 'tr-hear': { const de = P.trans.opts[+el.dataset.k]; if (!S().settings.sound) { UI.toast('Sound is off in Settings'); return true; } if (!MC.V.say(de, { rate: 1, plain: true, pitch: 1 })) UI.toast('Speech isn’t available here'); return true; }
+      case 'tr-asis': P.send(P.trans.text); return true;
+      case 'tr-close': P.trans = null; MC.App.render(); return true;
       case 'polish-close': P.polish = null; MC.App.render(); return true;
       case 'mic': P.mic((txt) => { const ta = document.getElementById('draft'); ta.value = (ta.value ? ta.value + ' ' : '') + txt; t.draft = ta.value; MC.Store.save(); ta.focus(); }); return true;
       case 'thread-menu': P.menu(); return true;

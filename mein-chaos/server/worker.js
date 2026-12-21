@@ -1,7 +1,7 @@
 // Mein Chaos server: a Cloudflare Worker that keeps the Anthropic key server-side.
 // Each turn runs the storyteller, then a separate continuity check; a contradiction triggers one retry before returning.
 import Anthropic from "@anthropic-ai/sdk";
-import { AFTERDARK, FEEDBACK, GAME, WRITER_ONLY, PITCHES, CHAPTER, CONTINUITY } from "./prompts.js";
+import { AFTERDARK, FEEDBACK, GAME, WRITER_ONLY, PITCHES, CHAPTER, CONTINUITY, TRANSLATE } from "./prompts.js";
 
 const MODEL = "claude-opus-5-5";
 
@@ -34,6 +34,7 @@ const SCHEMAS = {
   })) }),
   chapter: S.obj({ title: S.str, paras: S.arr(S.str), choices: S.arr(S.obj({ after: { type: "integer" }, replace: { type: "integer" }, end: S.bool, prompt: S.str, options: S.arr(S.obj({ id: S.str, label: S.str, de: S.str, en: S.str, main: S.bool, paras: S.arr(S.str), next: S.str })), own: S.arr(S.str) })), vocab: S.arr(S.arr(S.str)), notes: S.obj({ outline: S.str, timeline: S.arr(S.str), promises: S.arr(S.str), ending: S.str }) }),
   check: S.obj({ ok: S.bool, issues: S.arr(S.str) }),
+  translate: S.obj({ options: S.arr(S.obj({ de: S.str, en: S.str, style: { type: "string", enum: ["natural", "simpler", "bolder"] } })), note: S.str }),
 };
 
 class Refused extends Error {}
@@ -77,6 +78,9 @@ const ROUTES = {
   },
   async feedback(client, b) {
     return ask(client, { system: FEEDBACK, user: JSON.stringify(b), schema: SCHEMAS.feedback, effort: "low", maxTokens: 4000 });
+  },
+  async translate(client, b) {
+    return ask(client, { system: TRANSLATE, user: JSON.stringify({ text: b.text, level: b.level, recent: b.recent }), schema: SCHEMAS.translate, effort: "low", maxTokens: 4000 });
   },
   async game(client, b) {
     return tell(client, "game", GAME + "\n\n" + WRITER_ONLY, JSON.stringify(b), SCHEMAS.game, b.slot);

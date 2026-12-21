@@ -263,3 +263,13 @@ body.reduce-motion *, body.reduce-motion *::before { animation: none !important;
 .bubble.them.playing { box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(214, 178, 106, .25); }
 .pill-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 6px 11px; font: 600 .74rem var(--sans); min-height: 32px; white-space: nowrap; }
 .pill-btn.on { border-color: var(--gold); color: var(--gold2); }
+
+/* English → German */
+.tr-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border-top: 1px solid var(--line); }
+.tr-hint[hidden] { display: none; }
+.trans .tr-opt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+.trans .tr-de { font-family: var(--serif); font-size: 1.12rem; color: var(--gold2); margin: 2px 0; }
+.trans .tr-part { border-left: 2px solid var(--line); padding-left: 10px; margin: 8px 0; }
+.trans .tr-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip.sm { font-size: .78rem; padding: 4px 9px; min-height: 0; }
+.chips[hidden] { display: none; }

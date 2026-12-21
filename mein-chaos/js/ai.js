@@ -7,7 +7,7 @@
   const AI = MC.AI = {};
   AI.DISCLOSURE = [
     'When Live AI is on, these leave your device and go to the server address you entered (and from there to Anthropic’s API):',
-    '• After Dark: the current thread’s recent messages, its remembered facts and your personality settings.',
+    '• After Dark: the current thread’s recent messages, its remembered facts and your personality settings; an English message you ask to translate.',
     '• Ewig Dein: the active save’s state (clues, flags, who knows what, promises, location) and your typed action.',
     '• Midnight Books: the book’s pitch, options, private notes and the last paragraphs of the previous chapter; for new pitches, the dimensions of pitches you have already seen.',
     '• German feedback: the single sentence being checked and your level.',
@@ -34,6 +34,7 @@
     messages: thread.messages.slice(-30).map((m) => ({ from: m.from, text: m.from === 'yira' ? m.text : m.de, voice: !!m.voice }))
   });
   AI.prose = (state, thread) => AI.call(state, '/prose', { settings: settingsPayload(state, 'afterdark'), messages: thread.messages.slice(-30).map((m) => ({ from: m.from, text: m.from === 'yira' ? m.text : m.de })) });
+  AI.translate = (state, text, recent) => AI.call(state, '/translate', { text: text, level: MC.Store.settingsFor('afterdark').level, recent: recent || [] }, 30000);
   AI.feedback = (state, text, mode, ctx) => AI.call(state, '/feedback', { text: text, level: MC.Store.settingsFor(mode).level, formal: !!(ctx && ctx.formal) }, 30000);
   AI.game = (state, slot, action) => {
     const snap = MC.GM.snapshot(slot); delete snap.log;

@@ -130,6 +130,21 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
     await p.waitForTimeout(600); ok((await p.textContent('.bubble.them >> nth=0 >> .hear')).includes('Hear'), 'resets after playing');
     ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
   });
+  await test('typing English offers a German translation that is only sent when chosen', async () => {
+    const p = await page(); await fast(p);
+    ok(!(await p.isVisible('#tr-hint')), 'no offer before typing');
+    await p.fill('#draft', 'I want to buy a new coat for winter'); ok(await p.isVisible('#tr-hint'), 'offer appears for English');
+    await p.click('[data-act=translate-draft]'); await p.waitForSelector('.trans');
+    let t = await p.textContent('.trans'); ok(/Not in the offline phrasebook/.test(t) && /der Mantel/.test(t), 'honest word help: ' + t.slice(0, 120));
+    await p.click('[data-act=tr-close]'); await p.fill('#draft', 'I miss you'); await p.click('[data-act=translate-draft]'); await p.waitForSelector('.trans .tr-opt');
+    ok((await p.textContent('.trans .tr-de')).includes('Ich vermisse dich.'));
+    ok(await p.locator('.bubble.me').count() === 0, 'nothing sent yet');
+    await p.click('[data-act=tr-edit][data-k="0"]'); ok(await p.inputValue('#draft') === 'Ich vermisse dich.', 'edit first puts it in the message box');
+    await p.fill('#draft', 'where are you'); await p.click('[data-act=translate-draft]'); await p.click('[data-act=tr-send][data-k="0"]');
+    await p.waitForSelector('.bubble.me'); ok((await p.textContent('.bubble.me')).includes('Wo bist du?'), 'German sent');
+    await p.waitForFunction(() => document.querySelectorAll('.bubble.them').length > 3); ok(await p.locator('.trans').count() === 0, 'panel closed after sending');
+    ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
+  });
   await test('desktop keeps the current scene visible beside the phone', async () => {
     const p = await page({ viewport: { width: 1400, height: 900 } }); await p.click('.routes [data-act=game-new]'); await p.click('.dock button[data-tab=phone]');
     ok(await p.isVisible('#story') && await p.isVisible('#thread')); await p.context().close();
