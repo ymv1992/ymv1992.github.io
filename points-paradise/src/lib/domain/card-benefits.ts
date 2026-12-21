@@ -7,7 +7,7 @@
 import type { CardType } from './constants'
 
 /** When this list was last checked against public reporting (YYYY-MM-DD). */
-export const BENEFITS_CHECKED = '2026-12-14'
+export const BENEFITS_CHECKED = '2026-12-21'
 
 export interface CardBenefits {
   annualFeeUsd: number | null
@@ -33,6 +33,11 @@ const SOURCES = {
   businessEditOmaat: { label: 'One Mile at a Time: Reserve for Business hotel credit and ad cap', url: 'https://onemileatatime.com/news/sapphire-reserve-business-bigger-hotel-credit-bonus-category-cap/' },
   businessReview: { label: 'Frequent Miler: Sapphire Reserve for Business review', url: 'https://frequentmiler.com/chase-sapphire-reserve-for-business%E2%84%A0-credit-card-review/' },
   newPartners: { label: 'NerdWallet: Chase adds Qantas and Cathay Pacific', url: 'https://www.nerdwallet.com/travel/news/chase-transfer-partners-cathay-qantas' },
+  editHomesTpg: { label: 'The Points Guy: The Edit adds 10,000 vacation homes', url: 'https://thepointsguy.com/news/chase-travel-the-edit-adds-vacation-homes' },
+  editHomesVftw: {
+    label: 'View from the Wing: vacation homes in The Edit from 2027',
+    url: 'https://viewfromthewing.com/chase-adds-10000-vacation-homes-to-the-edit-in-2027-use-your-hotel-credits-but-no-points-boost/',
+  },
 } as const
 
 /** Partners added for every Ultimate Rewards card (reported Nov 18, 2026). */
@@ -73,10 +78,14 @@ export const CARD_BENEFITS: Partial<Record<CardType, CardBenefits>> = {
       { what: '$300 annual travel credit' },
       { what: 'Up to $500 a year for hotels in The Edit by Chase Travel, as two $250 credits usable any time in the year' },
       { what: 'One-time credit of up to $250 for prepaid stays at select Chase Travel hotels, for 2026 only' },
+      {
+        what: 'From January 1, 2027, The Edit adds more than 10,000 vacation homes. Prepaid stays of two nights or more can use the Edit credits; stays of four nights or more also get a $150 in-stay credit and early check-in or late checkout when available',
+        isNew: true,
+      },
       { what: 'Airport lounges: Priority Pass and Chase Sapphire Lounges' },
     ],
     transfers: ['World of Hyatt stays 1:1 on Reserve cards.', NEW_PARTNERS],
-    sources: [SOURCES.reserveCredits, SOURCES.reserveEditDoc, SOURCES.reserveReview, SOURCES.hyatt, SOURCES.newPartners],
+    sources: [SOURCES.reserveCredits, SOURCES.reserveEditDoc, SOURCES.reserveReview, SOURCES.editHomesTpg, SOURCES.editHomesVftw, SOURCES.hyatt, SOURCES.newPartners],
   },
   sapphire_reserve_business: {
     annualFeeUsd: 795,
