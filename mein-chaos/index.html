@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Mein Chaos · Ewig Dein</title>
+  <meta name="description" content="A private German-learning romance: a fictional phone, a playable Berlin series, a midnight library and a German lab.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1a0609">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-tab="phone">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="app" id="main" tabindex="-1">
+    <section class="pane stage" id="stage" aria-label="Scene"></section>
+    <section class="pane phone" id="phone" aria-label="Phone"></section>
+  </div>
+  <nav class="dock" id="dock" aria-label="Main">
+    <button data-tab="phone" aria-label="Phone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg><span>Phone</span></button>
+    <button data-tab="game" aria-label="Game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-6h6v6"/></svg><span>Game</span></button>
+    <button data-tab="books" aria-label="Books"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h6a2 2 0 012 2V20a2 2 0 00-2-2H4zM20 4.5h-6a2 2 0 00-2 2V20a2 2 0 012-2h6z"/></svg><span>Books</span></button>
+    <button data-tab="lab" aria-label="Lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3"/></svg><span>Lab</span></button>
+    <button data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button>
+  </nav>
+  <div id="overlay"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Mein Chaos needs JavaScript.</p></noscript>
+  <script src="js/util.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/german.js"></script>
+  <script src="js/afterdark.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/books-data.js"></script>
+  <script src="js/books-choices.js"></script>
+  <script src="js/books.js"></script>
+  <script src="js/scenarios.js"></script>
+  <script src="js/lab.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/gloss.js"></script>
+  <script src="js/phrasebook.js"></script>
+  <script src="js/translate.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/phone.js"></script>
+  <script src="js/views-game.js"></script>
+  <script src="js/views-books.js"></script>
+  <script src="js/views-lab.js"></script>
+  <script src="js/views-settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
