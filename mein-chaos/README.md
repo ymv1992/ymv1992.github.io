@@ -20,7 +20,7 @@ Every text from Axel has **▶ Hear** (plays it like a voice note) and **Transla
 
 ## Write in English, send in German
 
-When you type English in the chat, **Translate to German** appears above the message box (it is also offered in the private polish). Nothing is sent until you choose **Send this**, **Edit first** or **Send my English**. Offline, a phrasebook of about 190 common texting lines translates whole sentences into natural du-German, marks close matches so you can check the meaning, and for anything it doesn't cover shows the German words you can use rather than a made-up translation. With Live AI on, the server's `/translate` route returns natural and simpler versions with an English back-translation and a learning note.
+When you type English in the chat, **Translate to German** appears above the message box (it is also offered in the private polish). Nothing is sent until you choose **Send this**, **Edit first** or **Send my English**. Offline, a phrasebook of about 170 common texting lines translates whole sentences into natural du-German, marks close matches so you can check the meaning, and for anything it doesn't cover shows the German words you can use rather than a made-up translation. With Live AI on, the server's `/translate` route returns natural and simpler versions with an English back-translation and a learning note.
 
 ## Tap any German word
 
