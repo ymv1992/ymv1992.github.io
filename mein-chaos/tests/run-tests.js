@@ -6,7 +6,7 @@ const store = {};
 const ctx = { console, Math, Date, JSON, Promise, setTimeout, clearTimeout, Intl, Set, Map, Array, Object, Number, String, RegExp, Error,
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } } };
 ctx.window = ctx; vm.createContext(ctx);
-['util', 'store', 'german', 'afterdark', 'game', 'books-data', 'books-choices', 'books', 'gloss', 'phrasebook', 'scenarios', 'lab'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), ctx, { filename: f + '.js' }));
+['util', 'store', 'german', 'afterdark', 'game', 'books-data', 'books-choices', 'books', 'gloss', 'phrasebook', 'scenarios', 'voice', 'ai', 'translate', 'lab'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f + '.js'), 'utf8'), ctx, { filename: f + '.js' }));
 const MC = ctx.MC; const { U, Store, G, AD, GM, BK, BD, SC, LAB } = MC;
 let pass = 0, fail = 0;
 const test = (name, fn) => { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); } };

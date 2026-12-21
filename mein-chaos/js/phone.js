@@ -9,6 +9,7 @@
   P.render = function (root) {
     if (P.view === 'contacts') return P.renderContacts(root);
     if (P.view === 'berlin') return P.renderBerlin(root);
+    if (P.view === 'translator') return P.renderTranslator(root);
     P.renderThread(root);
   };
 
@@ -39,6 +40,7 @@
       (!t.draft && t.chips && t.chips.length && !t.messages.some((m) => m.from === 'yira') ? '<div class="chips' + (P.chipsEn ? ' show-en' : '') + '" id="chips" aria-label="Suggested replies">' + t.chips.map((c, i) => '<button class="chip" data-act="chip" data-i="' + i + '"><b>' + U.esc(c.tone) + '</b>' + U.esc(c.de) + '<span class="en">' + U.esc(c.en || '') + '</span></button>').join('') + (set().translation !== 'never' ? '<button class="chip en-toggle" data-act="chips-en" aria-pressed="' + !!P.chipsEn + '">' + (P.chipsEn ? 'Hide English' : 'EN · what do these mean?') + '</button>' : '') + '</div>' : '') +
       '<form class="composer" id="composer" autocomplete="off"><button type="button" class="icon" data-act="mic" aria-label="Speak (push to talk)">' + UI.icon('mic') + '</button>' +
       '<label class="sr" for="draft">Message to Axel</label><textarea id="draft" rows="1" placeholder="Nachricht…">' + U.esc(t.draft || '') + '</textarea>' +
+      '<button type="button" class="icon trbtn" data-act="translate-draft" aria-label="Translate my message to German" title="Translate to German">EN→DE</button>' +
       '<button type="button" class="icon" data-act="polish" aria-label="Privately polish my German" title="Polish privately">' + UI.icon('spark') + '</button>' +
       '<button type="submit" class="icon send" aria-label="Send">' + UI.icon('send') + '</button></form>';
     const th = root.querySelector('#thread'); th.scrollTop = th.scrollHeight;
@@ -84,44 +86,19 @@
   }
 
   /* ---------- English → German, privately, before anything is sent ---------- */
-  function trOption(de, en, label, k) {
-    return '<div class="tr-opt"><div class="tiny faint">' + U.esc(label) + '</div><div class="tr-de">' + UI.de(de, en) + '</div>' + (en ? '<div class="small muted">' + U.esc(en) + '</div>' : '') +
-      '<div class="row" style="margin-top:6px"><button class="btn sm primary" data-act="tr-send" data-k="' + k + '">Send this</button><button class="btn sm" data-act="tr-edit" data-k="' + k + '">Edit first</button>' + (MC.V.canSpeak() ? '<button class="btn sm ghost" data-act="tr-hear" data-k="' + k + '">▶ Hear</button>' : '') + '</div></div>';
-  }
   function transHTML() {
-    const tr = P.trans; let h = '<div class="polish trans fade-in" role="region" aria-label="Translate to German"><div class="row"><b class="small">In German</b><span class="spacer"></span><span class="tiny faint">Only you see this. Nothing is sent until you choose.</span></div>' +
+    const tr = P.trans;
+    const h = '<div class="polish trans fade-in" role="region" aria-label="Translate to German"><div class="row"><b class="small">In German</b><span class="spacer"></span><span class="tiny faint">Only you see this. Nothing is sent until you choose.</span></div>' +
       '<div class="small faint" style="margin:4px 0 8px">You wrote: ' + U.esc(tr.text) + '</div>';
-    if (tr.loading) return h + '<div class="small muted">Translating…</div></div>';
-    tr.opts = [];
-    if (tr.ai) {
-      tr.ai.options.forEach((o) => { tr.opts.push(o.de); h += trOption(o.de, o.en, o.style === 'simpler' ? 'Simpler' : o.style === 'bolder' ? 'Bolder' : 'Natural', tr.opts.length - 1); });
-      if (tr.ai.note) h += '<div class="small" style="margin-top:6px">' + U.esc(tr.ai.note) + '</div>';
-      h += '<div class="tiny faint" style="margin-top:6px">Translated by Live AI.</div>';
-    } else {
-      const r = tr.local;
-      if (r.full) {
-        tr.opts.push(r.full);
-        h += trOption(r.full, r.parts.map((p) => p.match.en).join(' · '), r.exact ? 'From the phrasebook' : 'Closest phrasebook match: check the English below says what you mean', 0);
-        r.parts.forEach((p) => { if (p.match.note) h += '<div class="tiny faint">' + U.esc(p.match.note) + '</div>'; });
-      } else {
-        const partial = r.parts.map((p) => (p.match ? p.match.de : p.src)).join(' ');
-        h += r.parts.map((p) => '<div class="tr-part"><div class="small">' + U.esc(p.src) + '</div>' + (p.match ? '<div class="tr-de">' + UI.de(p.match.de, p.match.en) + (p.match.exact ? '' : ' <span class="tiny faint">(close: “' + U.esc(p.match.en) + '”)</span>') + '</div>'
-          : '<div class="tiny faint">Not in the offline phrasebook. Words you can use:</div><div class="tr-words">' + p.words.map((w) => '<span class="chip sm">' + U.esc(w.en) + ' → ' + (w.de.length ? w.de.map((d) => '<span lang="de">' + U.esc(d) + '</span>').join(' / ') : '<span class="faint">?</span>') + '</span>').join('') + '</div>') + '</div>').join('');
-        tr.opts.push(partial);
-        h += '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="tr-edit" data-k="0">Put what I have in my message</button></div>' +
-          '<div class="tiny faint" style="margin-top:6px">' + (MC.AI.enabled(S()) ? 'Live AI couldn’t be reached, so this is the offline phrasebook.' : 'The offline phrasebook covers common texting lines. For full translations of anything you write, turn on Live AI in Settings.') + '</div>';
-      }
-    }
-    return h + '<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act="tr-asis">Send my English</button><button class="btn sm ghost" data-act="tr-close">Keep editing</button></div></div>';
+    if (!tr.result) return h + '<div class="small muted">' + U.esc(tr.progress || 'Translating…') + '</div></div>';
+    return h + MC.TR.resultHTML(tr.result, 'chat') + '<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act="tr-asis">Send my English</button><button class="btn sm ghost" data-act="tr-close">Keep editing</button></div></div>';
   }
+  P.trOptions = () => { const r = P.trans && P.trans.result; return r ? r.options.map((o) => o.de) : []; };
   P.translateDraft = async function (text) {
-    P.polish = null; P.trans = { text: text, loading: MC.AI.enabled(S()), local: MC.PB.translate(text) };
-    MC.App.render();
-    if (MC.AI.enabled(S())) {
-      try { const t = AD.ensure(S()); const r = await MC.AI.translate(S(), text, t.messages.slice(-6).map((m) => m.from === 'yira' ? 'Yira: ' + m.text : 'Axel: ' + m.de)); if (P.trans && P.trans.text === text) P.trans.ai = r && r.options && r.options.length ? r : null; }
-      catch (e) { /* offline phrasebook below */ }
-      if (P.trans && P.trans.text === text) { P.trans.loading = false; MC.App.render(); }
-    }
+    P.polish = null; P.trans = { text: text, result: null }; MC.App.render();
+    const t = AD.ensure(S());
+    const r = await MC.TR.toGerman(text, { recent: t.messages.slice(-6).map((m) => (m.from === 'yira' ? 'Yira: ' + m.text : 'Axel: ' + (m.de || ''))), onProgress: (x) => { if (P.trans) { P.trans.progress = 'Getting German ready in your browser… ' + Math.round(x * 100) + '%'; MC.App.render(); } } });
+    if (P.trans && P.trans.text === text) { P.trans.result = r; MC.App.render(); }
   };
   P.send = async function (raw, opts) {
     opts = opts || {};
@@ -183,9 +160,9 @@
       case 'polish-asis': P.send(P.polish.text); return true;
       case 'polish-use': P.send(P.polish.fb.natural, { hinted: P.polish.fb.natural }); return true;
       case 'translate-draft': { const v = (document.getElementById('draft') || {}).value || t.draft || ''; if (!v.trim()) { UI.toast('Write something first'); return true; } P.translateDraft(v.trim()); return true; }
-      case 'tr-send': { const de = P.trans.opts[+el.dataset.k]; P.send(de, { hinted: de }); return true; }
-      case 'tr-edit': { t.draft = P.trans.opts[+el.dataset.k]; P.trans = null; MC.Store.save(); MC.App.render(); const ta = document.getElementById('draft'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return true; }
-      case 'tr-hear': { const de = P.trans.opts[+el.dataset.k]; if (!S().settings.sound) { UI.toast('Sound is off in Settings'); return true; } if (!MC.V.say(de, { rate: 1, plain: true, pitch: 1 })) UI.toast('Speech isn’t available here'); return true; }
+      case 'tr-send': { const de = P.trOptions()[+el.dataset.k]; P.send(de, { hinted: de }); return true; }
+      case 'tr-edit': { t.draft = el.dataset.k === 'partial' ? P.trans.result.partial : P.trOptions()[+el.dataset.k]; P.trans = null; MC.Store.save(); MC.App.render(); const ta = document.getElementById('draft'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return true; }
+      case 'tr-hear': { const de = P.view === 'translator' ? P.tool.result.options[+el.dataset.k].de : P.trOptions()[+el.dataset.k]; if (!S().settings.sound) { UI.toast('Sound is off in Settings'); return true; } if (!MC.V.say(de, { rate: 1, plain: true, pitch: 1 })) UI.toast('Speech isn’t available here'); return true; }
       case 'tr-asis': P.send(P.trans.text); return true;
       case 'tr-close': P.trans = null; MC.App.render(); return true;
       case 'polish-close': P.polish = null; MC.App.render(); return true;
@@ -193,6 +170,12 @@
       case 'thread-menu': P.menu(); return true;
       case 'phone-contacts': P.view = 'contacts'; MC.App.render(); return true;
       case 'go-thread': P.view = 'thread'; MC.App.render(); return true;
+      case 'open-translator': P.view = 'translator'; MC.App.render(); setTimeout(() => { const i = document.getElementById('tool-in'); if (i) i.focus(); }, 30); return true;
+      case 'tool-clear': P.tool = { text: '', result: null, back: null }; MC.App.render(); return true;
+      case 'tool-mic': P.mic((txt) => { P.tool.text = txt; MC.App.render(); P.runTool(); }, 'en-US'); return true;
+      case 'tr-use': { const de = P.tool.result.options[+el.dataset.k].de; t.draft = de; P.view = 'thread'; MC.Store.save(); MC.App.render(); UI.toast('In your message to Axel. Nothing sent yet.'); return true; }
+      case 'tr-save': { const o = P.tool.result.options[+el.dataset.k]; UI.savePhrase(o.de, P.tool.text, 'Translator'); return true; }
+      case 'tr-copy': { const de = P.tool.result.options[+el.dataset.k].de; (navigator.clipboard ? navigator.clipboard.writeText(de) : Promise.reject()).then(() => UI.toast('Copied'), () => UI.toast('Copy isn’t allowed here. Press and hold the German to copy it.')); return true; }
       case 'open-berlin': P.view = 'berlin'; MC.App.render(); return true;
       case 'call-start': P.openCall(); return true;
       case 'portrait-info': P.portraitInfo(); return true;
@@ -211,7 +194,7 @@
     UI.toast('Listening… speak now');
     MC.V.listen((err, txt) => {
       if (err) { UI.toast(err.message === 'not-allowed' || err.message === 'service-not-allowed' ? 'Microphone access was denied. You can keep typing.' : 'Didn’t catch that. You can keep typing.'); return; }
-      MC.G.attempt(S().lab, 'speaking', true, 'transcribed'); MC.Store.save(); cb(txt);
+      if (!/^en/i.test(lang || '')) { MC.G.attempt(S().lab, 'speaking', true, 'transcribed'); MC.Store.save(); } cb(txt);
     }, lang);
   };
   P.menu = function () {
@@ -265,9 +248,39 @@
     const slot = MC.GM.active(S());
     root.innerHTML = '<header class="ph-head"><div class="who"><b>Phone</b><small>Fictional contacts only. Nothing here touches your real phone.</small></div></header>' + routesHTML(false) +
       '<div class="scroll"><div class="section-t">After Dark</div><ul class="contacts"><li><button data-act="go-thread">' + UI.portrait() + '<span class="txt"><b>Axel ♥</b><small>' + U.esc(last ? (last.from === 'yira' ? 'You: ' + last.text : last.de || '') : '') + '</small></span></button></li></ul>' +
+      '<div class="section-t">Tools</div><ul class="contacts"><li><button data-act="open-translator"><span class="av tr-av" aria-hidden="true">Aa</span><span class="txt"><b>Translator</b><small>Type any English sentence and see it in German</small></span></button></li></ul>' +
       '<div class="section-t">Ewig Dein · Berlin phone</div>' +
       (slot ? '<ul class="contacts"><li><button data-act="open-berlin"><span class="av">B</span><span class="txt"><b>' + U.esc(slot.name) + '</b><small>' + slot.contacts.length + ' contacts · ' + slot.clues.length + ' evidence · ' + slot.pending.length + ' upcoming</small></span></button></li></ul>' : '<p class="small faint" style="padding:0 14px">Start Ewig Dein and the people you meet in Berlin appear here, only once you have met them.</p>') +
       '</div>';
+  };
+  /* ---------- Translator: see any English line in German without sending anything ---------- */
+  P.tool = { text: '', result: null, back: null };
+  P.renderTranslator = function (root) {
+    const T = P.tool; const isDe = T.text && U.isGerman(T.text) && !MC.PB.looksEnglish(T.text);
+    let res = '';
+    if (T.busy) res = '<p class="small muted">' + U.esc(T.progress || 'Translating…') + '</p>';
+    else if (T.back) res = '<div class="tr-opt">' + (T.back.line ? '<div class="tiny faint">Whole line</div><div>' + U.esc(T.back.line) + '</div>' : '<div class="tiny faint">That looks like German. Here is every word:</div>') +
+      '<ul class="tr-wordlist">' + T.back.words.map((w) => '<li><b lang="de">' + U.esc(w.de) + '</b> <span class="muted">' + U.esc(w.r ? w.r.en : 'not in the offline dictionary') + '</span></li>').join('') + '</ul></div>';
+    else if (T.result) res = MC.TR.resultHTML(T.result, 'tool');
+    root.innerHTML = '<header class="ph-head"><button class="icon" data-act="phone-contacts" aria-label="Back">' + UI.icon('back') + '</button><div class="who"><b>Translator</b><small>English → German · nothing is sent to Axel</small></div></header>' +
+      '<div class="scroll"><div class="wrap" style="padding:14px">' +
+      '<form id="tool-form"><label class="field"><span>Your sentence in English</span><textarea id="tool-in" rows="3" placeholder="e.g. I can’t stop thinking about last night">' + U.esc(T.text) + '</textarea></label>' +
+      '<div class="row"><button class="btn primary" type="submit"' + (T.busy ? ' disabled' : '') + '>' + (isDe ? 'Explain the German' : 'Show me in German') + '</button>' + (MC.V.canListen() ? '<button type="button" class="icon" data-act="tool-mic" aria-label="Say it">' + UI.icon('mic') + '</button>' : '') + (T.text ? '<button type="button" class="btn ghost" data-act="tool-clear">Clear</button>' : '') + '</div></form>' +
+      '<div style="margin-top:14px">' + res + '</div>' +
+      (!T.result && !T.back && !T.busy ? '<p class="tiny faint" style="margin-top:14px">' + (MC.AI.enabled(S()) ? 'Live AI translates anything you write, with a simpler version and a tip.' : 'Common texting lines come from the built-in phrasebook. ' + 'For any other sentence this uses your browser’s built-in translator where it has one (recent desktop Chrome), or Live AI in Settings.') + '</p>' : '') +
+      '</div></div>';
+    const f = root.querySelector('#tool-form'); const ta = root.querySelector('#tool-in');
+    ta.addEventListener('input', () => { T.text = ta.value; });
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in g)) { e.preventDefault(); f.requestSubmit(); } });
+    f.addEventListener('submit', (e) => { e.preventDefault(); P.runTool(); });
+  };
+  P.runTool = async function () {
+    const T = P.tool; const text = (T.text || '').trim(); if (!text) { UI.toast('Type a sentence first'); return; }
+    T.result = null; T.back = null;
+    if (U.isGerman(text) && !MC.PB.looksEnglish(text)) { T.back = MC.TR.toEnglish(text); MC.App.render(); return; }
+    T.busy = true; T.progress = null; MC.App.render();
+    const r = await MC.TR.toGerman(text, { onProgress: (x) => { T.progress = 'Getting German ready in your browser… ' + Math.round(x * 100) + '%'; MC.App.render(); } });
+    T.busy = false; if (T.text.trim() === text) T.result = r; MC.App.render();
   };
   P.renderBerlin = function (root) {
     const slot = MC.GM.active(S());

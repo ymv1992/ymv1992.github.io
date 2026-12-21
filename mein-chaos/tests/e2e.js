@@ -134,7 +134,7 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
     const p = await page(); await fast(p);
     ok(!(await p.isVisible('#tr-hint')), 'no offer before typing');
     await p.fill('#draft', 'I want to buy a new coat for winter'); ok(await p.isVisible('#tr-hint'), 'offer appears for English');
-    await p.click('[data-act=translate-draft]'); await p.waitForSelector('.trans');
+    await p.click('[data-act=translate-draft]'); await p.waitForSelector('.trans .tr-part');
     let t = await p.textContent('.trans'); ok(/Not in the offline phrasebook/.test(t) && /der Mantel/.test(t), 'honest word help: ' + t.slice(0, 120));
     await p.click('[data-act=tr-close]'); await p.fill('#draft', 'I miss you'); await p.click('[data-act=translate-draft]'); await p.waitForSelector('.trans .tr-opt');
     ok((await p.textContent('.trans .tr-de')).includes('Ich vermisse dich.'));
@@ -143,6 +143,28 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
     await p.fill('#draft', 'where are you'); await p.click('[data-act=translate-draft]'); await p.click('[data-act=tr-send][data-k="0"]');
     await p.waitForSelector('.bubble.me'); ok((await p.textContent('.bubble.me')).includes('Wo bist du?'), 'German sent');
     await p.waitForFunction(() => document.querySelectorAll('.bubble.them').length > 3); ok(await p.locator('.trans').count() === 0, 'panel closed after sending');
+    ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
+  });
+  await test('the Translator shows any English sentence in German, using the browser’s translator when there is one', async () => {
+    const p = await page({ init: () => { window.Translator = { availability: async () => 'available', create: async () => ({ translate: async (t) => (/coat/.test(t) ? 'Ich möchte einen neuen Mantel für den Winter kaufen.' : 'Können Sie mir helfen?') }) }; } });
+    ok(await p.isVisible('.composer [data-act=translate-draft]'), 'EN→DE always in the message box');
+    await p.click('[data-act=phone-contacts]'); await p.click('[data-act=open-translator]'); await p.waitForSelector('#tool-in');
+    await p.fill('#tool-in', 'I miss you'); await p.click('#tool-form button[type=submit]'); await p.waitForSelector('.tr-opt');
+    ok((await p.textContent('.tr-opt')).includes('Ich vermisse dich.') && /phrasebook/i.test(await p.textContent('.tr-opt')), 'phrasebook line first');
+    await p.fill('#tool-in', 'I want to buy a new coat for winter'); await p.click('#tool-form button[type=submit]'); await p.waitForFunction(() => /Mantel für den Winter/.test(document.querySelector('.tr-opt')?.textContent || ''));
+    ok(/browser’s translation/.test(await p.textContent('.tr-opt')), 'labelled as the browser’s translation');
+    await p.fill('#tool-in', 'Can you help me'); await p.click('#tool-form button[type=submit]'); await p.waitForFunction(() => /Können Sie/.test(document.body.textContent));
+    ok(/formal “Sie”/.test(await p.textContent('.phone, #phone, body')), 'flags formal Sie');
+    await p.fill('#tool-in', 'Ich vermisse dich'); await p.click('#tool-form button[type=submit]'); await p.waitForSelector('.tr-wordlist');
+    ok(/I miss you/.test(await p.textContent('.tr-opt')) && /vermissen/.test(await p.textContent('.tr-wordlist')), 'German gets explained');
+    await p.fill('#tool-in', 'where are you'); await p.click('#tool-form button[type=submit]'); await p.waitForSelector('[data-act=tr-use]'); await p.click('[data-act=tr-use]');
+    await p.waitForSelector('#draft'); ok(await p.inputValue('#draft') === 'Wo bist du?', 'goes into the message, unsent'); ok(await p.locator('.bubble.me').count() === 0);
+    ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
+  });
+  await test('without Live AI or a browser translator, an unknown sentence gets honest word help', async () => {
+    const p = await page(); await p.click('[data-act=phone-contacts]'); await p.click('[data-act=open-translator]');
+    await p.fill('#tool-in', 'I want to buy a new coat for winter'); await p.click('#tool-form button[type=submit]'); await p.waitForSelector('.tr-part');
+    const t = await p.textContent('#phone'); ok(/Not in the offline phrasebook/.test(t) && /der Mantel/.test(t) && /needs Live AI/.test(t), t.slice(0, 200));
     ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
   });
   await test('desktop keeps the current scene visible beside the phone', async () => {

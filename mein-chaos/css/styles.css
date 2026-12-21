@@ -273,3 +273,6 @@ body.reduce-motion *, body.reduce-motion *::before { animation: none !important;
 .trans .tr-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .chip.sm { font-size: .78rem; padding: 4px 9px; min-height: 0; }
 .chips[hidden] { display: none; }
+.composer .trbtn { font: 700 .66rem var(--sans); letter-spacing: 0; width: auto; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--gold2); min-width: 44px; }
+.av.tr-av { background: var(--ox2); color: var(--ivory); font-family: var(--serif); }
+.tr-wordlist { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: .9rem; }
