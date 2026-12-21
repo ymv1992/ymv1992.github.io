@@ -37,7 +37,7 @@
       notifications: { enabled: false, hidePreviews: true },
       ai: { enabled: false, endpoint: '', consentedAt: null, speech: false },
       portraitCrop: { mode: 'closeup', x: 90, y: 42, zoom: 3.6 },
-      voice: { name: '', depth: 0.6, pace: 0.9 }   // Axel's device voice: chosen German voice, pitch (lower = deeper), pace
+      voice: { name: '', depth: 0.5, pace: 0.84, style: 'romcom', phrasing: true }   // Axel's device voice: chosen German voice, pitch (lower = deeper), pace
     },
     afterdark: { id: U.uid('ad'), threads: [], active: null, starterIdx: 0, usedStarters: [] },
     game: { slots: [], active: null },
@@ -59,7 +59,9 @@
     // shallow-merge each slice so new keys get defaults
     Object.keys(d).forEach((k) => { if (s[k] == null) s[k] = d[k]; else if (typeof d[k] === 'object' && !Array.isArray(d[k])) s[k] = Object.assign({}, d[k], s[k]); });
     s.settings.global = Object.assign(Store.defaultModeSettings(), s.settings.global);
-    s.settings.voice = Object.assign({}, d.settings.voice, s.settings.voice || {});
+    { const ov = s.settings.voice || {}; // the first voice defaults (0.6 / 0.9) move to the rom-com style
+      if (!ov.style && (ov.depth == null || ov.depth === 0.6) && (ov.pace == null || ov.pace === 0.9)) { delete ov.depth; delete ov.pace; }
+      s.settings.voice = Object.assign({}, d.settings.voice, ov); if (!ov.style && (ov.depth != null || ov.pace != null)) s.settings.voice.style = 'custom'; }
     const oc = s.settings.portraitCrop; if (oc && oc.x === 92 && oc.y === 18 && oc.zoom === 2.4) s.settings.portraitCrop = d.settings.portraitCrop;
     return s;
   };

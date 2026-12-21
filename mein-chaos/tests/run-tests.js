@@ -150,6 +150,15 @@ test('the phrasebook German itself is covered by the pocket dictionary', () => {
   assert.strictEqual(JSON.stringify(Array.from(miss)), '[]');
 });
 
+test('his lines are spoken in phrases, with a beat after commas and sentences', () => {
+  const ph = MC.V.phrases('Soll ich es dir bringen, oder brauchst du noch eine bessere Ausrede, um mich zu sehen?');
+  assert.strictEqual(JSON.stringify(ph.map((x) => x.text)), JSON.stringify(['Soll ich es dir bringen,', 'oder brauchst du noch eine bessere Ausrede,', 'um mich zu sehen?']));
+  assert.ok(ph[0].pause > 0 && ph[2].q);
+  assert.strictEqual(MC.V.phrases('Hey, komm her. Jetzt…')[0].text, 'Hey, komm her.');
+  assert.ok(MC.V.phrases('Warte… ich komme.')[0].pause >= 600);
+  const st = MC.V.STYLES.romcom; assert.ok(st.depth <= 0.5 && st.pace < 0.9 && st.phrasing);
+});
+
 console.log('Storage');
 test('export → delete one scope → import restores it; other scopes untouched', () => { const s = fresh(); GM.newSlot(s); AD.ensure(s); const dump = Store.exportJSON(['game']); Store.deleteScope('game'); assert.strictEqual(Store.state.game.slots.length, 0); assert.ok(Store.state.afterdark.threads.length); Store.importJSON(dump); assert.strictEqual(Store.state.game.slots.length, 1); });
 test('settings per mode with apply-globally', () => { const s = fresh(); s.settings.applyGlobal = false; Store.setModeSetting('afterdark', 'level', 'C1'); assert.strictEqual(Store.settingsFor('afterdark').level, 'C1'); assert.strictEqual(Store.settingsFor('game').level, 'A2'); s.settings.applyGlobal = true; assert.strictEqual(Store.settingsFor('afterdark').level, 'A2'); });

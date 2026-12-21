@@ -128,6 +128,10 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
     await p.click('.bubble.them >> nth=0 >> .hear'); ok((await p.textContent('.bubble.them >> nth=0 >> .hear')).includes('Stop'), 'shows playing');
     const sp = await p.evaluate(() => window.__spoken[0]); ok(sp.text === 'Ich hab dein Kleid gefunden.', sp.text); ok(sp.pitch <= 0.7, 'deep pitch ' + sp.pitch); ok(/Conrad/.test(sp.voice), 'male voice picked: ' + sp.voice);
     await p.waitForTimeout(600); ok((await p.textContent('.bubble.them >> nth=0 >> .hear')).includes('Hear'), 'resets after playing');
+    await p.evaluate(() => { window.__spoken = []; }); await p.click('.bubble.them >> nth=2 >> .hear'); await p.waitForFunction(() => window.__spoken.length >= 3, null, { timeout: 5000 });
+    const ph = await p.evaluate(() => window.__spoken.map((x) => x.text)); ok(ph[0] === 'Soll ich es dir bringen,' && ph.length === 3, 'phrased: ' + ph.join(' | '));
+    await p.click('[data-tab=settings]'); await p.click('[data-act=voice-style][data-k=midnight]');
+    ok(await p.evaluate(() => MC.Store.state.settings.voice.depth) === 0.4, 'style sets depth');
     ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
   });
   await test('typing English offers a German translation that is only sent when chosen', async () => {

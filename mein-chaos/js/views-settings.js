@@ -52,16 +52,27 @@
   function voiceHTML() {
     const vs = S().settings.voice; const list = MC.V.germanVoices(); const cur = MC.V.germanVoice();
     if (!MC.V.canSpeak()) return '<p class="small faint">Spoken voice isn’t available in this browser.</p>';
-    return '<h3 style="margin-top:16px">Axel’s voice</h3><p class="small muted">Tap ▶ Hear on any of his texts to hear it like a voice note. This uses a German voice built into your device, set lower and slower; it is not a recorded character voice. Voices differ by device, and some ignore the depth setting.</p>' +
-      (list.length ? '<label class="field"><span>Voice</span><select data-voice="name">' + list.map((v) => '<option value="' + U.esc(v.name) + '"' + (cur && v.name === cur.name ? ' selected' : '') + '>' + U.esc(v.name) + (MC.V.isMale(v) ? ' · male' : '') + '</option>').join('') + '</select></label>' + (cur && !MC.V.isMale(cur) ? '<p class="tiny faint">No male German voice was found on this device. On Windows or Edge, “Microsoft Conrad” or “Killian” sound deepest; on iPhone or Mac, add “Markus” or “Yannick” under Settings → Accessibility → Spoken Content → Voices → German.</p>' : '')
-        : '<p class="tiny faint">No German voice is installed, so it may sound English. Add one in your device’s speech settings.</p>') +
-      '<label class="field"><span>Depth: ' + (vs.depth <= 0.55 ? 'very deep' : vs.depth <= 0.75 ? 'deep' : vs.depth < 0.95 ? 'slightly deep' : 'natural') + '</span><input type="range" min="0.3" max="1" step="0.05" value="' + vs.depth + '" data-voice-num="depth" aria-label="Voice depth (lower is deeper)"></label>' +
+    const ST = MC.V.STYLES;
+    const tip = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? 'On iPhone or Mac: Settings → Accessibility → Spoken Content (iPhone) or Read & Speak (Mac) → Voices → German, and download a male voice marked Enhanced or Premium. Then choose it here.'
+      : /Edg\//.test(navigator.userAgent) ? 'In Edge, the male voices marked “Online (Natural)”, such as Conrad or Killian, sound the most human.'
+      : /Android/.test(navigator.userAgent) ? 'On Android: Settings → Text-to-speech → install German voice data, then pick a male voice there.'
+      : 'The most human-sounding male German voices are Edge’s “Online (Natural)” ones (Conrad, Killian) and Apple’s Enhanced or Premium voices.';
+    return '<h3 style="margin-top:16px">Axel’s voice</h3><p class="small muted">Tap ▶ Hear on any of his texts to hear it like a voice note. This uses a German voice built into your device, made lower, slower and phrased with pauses. It is not a recorded actor’s voice; how warm it sounds depends on the voices your device has.</p>' +
+      '<div class="row wrap" role="group" aria-label="Voice style">' + Object.keys(ST).map((k) => '<button class="btn sm' + (vs.style === k ? ' primary' : '') + '" data-act="voice-style" data-k="' + k + '" aria-pressed="' + (vs.style === k) + '">' + U.esc(ST[k].label) + '</button>').join('') + '</div>' +
+      '<p class="tiny faint">' + U.esc(ST[vs.style] ? ST[vs.style].hint : 'your own settings') + '</p>' +
+      (list.length ? '<label class="field"><span>Voice</span><select data-voice="name">' + list.map((v) => '<option value="' + U.esc(v.name) + '"' + (cur && v.name === cur.name ? ' selected' : '') + '>' + U.esc(v.name) + (MC.V.isMale(v) ? ' · male' : '') + '</option>').join('') + '</select></label>' +
+          (cur && !MC.V.isMale(cur) ? '<p class="tiny faint">This device has no voice we recognise as male, so it is pitched down instead. ' + U.esc(tip) + '</p>' : '<p class="tiny faint">' + U.esc(tip) + '</p>')
+        : '<p class="tiny faint">No German voice is installed, so it may sound English. ' + U.esc(tip) + '</p>') +
+      '<label class="field"><span>Depth: ' + (vs.depth <= 0.45 ? 'deepest' : vs.depth <= 0.55 ? 'very deep' : vs.depth <= 0.75 ? 'deep' : vs.depth < 0.95 ? 'slightly deep' : 'natural') + '</span><input type="range" min="0.3" max="1" step="0.05" value="' + vs.depth + '" data-voice-num="depth" aria-label="Voice depth"></label>' +
       '<label class="field"><span>Pace: ' + (vs.pace <= 0.8 ? 'slow and low' : vs.pace < 0.97 ? 'unhurried' : 'normal') + '</span><input type="range" min="0.6" max="1.1" step="0.05" value="' + vs.pace + '" data-voice-num="pace" aria-label="Voice pace"></label>' +
+      '<label class="check"><input type="checkbox" data-voice-phrasing ' + (vs.phrasing !== false ? 'checked' : '') + '> Pause between phrases, like he’s taking his time</label>' +
+      '<p class="tiny faint">Very low depth can sound robotic on some voices. If it does, go one step up.</p>' +
       '<div class="row"><button class="btn sm" data-act="voice-test">▶ Hear a sample</button></div>';
   }
   function bind(root) {
     root.querySelectorAll('[data-voice]').forEach((r) => r.addEventListener('change', () => { S().settings.voice.name = r.value; Store.save(); MC.V.say('Ich hab dein Kleid gefunden.', { rate: 1 }); }));
-    root.querySelectorAll('[data-voice-num]').forEach((r) => r.addEventListener('change', () => { S().settings.voice[r.dataset.voiceNum] = +r.value; Store.save(); MC.App.render(); }));
+    root.querySelectorAll('[data-voice-num]').forEach((r) => r.addEventListener('change', () => { const vo = S().settings.voice; vo[r.dataset.voiceNum] = +r.value; const st = MC.V.STYLES[vo.style]; if (!st || st.depth !== vo.depth || st.pace !== vo.pace) vo.style = 'custom'; Store.save(); MC.App.render(); }));
+    const ph = root.querySelector('[data-voice-phrasing]'); if (ph) ph.addEventListener('change', () => { S().settings.voice.phrasing = ph.checked; Store.save(); });
     const s = S().settings; const mode = s.applyGlobal ? null : V.mode;
     root.querySelectorAll('[data-slider]').forEach((r) => r.addEventListener('change', () => { const cur = Store.settingsFor(mode); const sl = U.clone(cur.sliders); sl[r.dataset.slider] = +r.value; Store.setModeSetting(mode, 'sliders', sl); Store.setModeSetting(mode, 'preset', 'Custom'); MC.App.render(); }));
     root.querySelectorAll('[data-set]').forEach((r) => r.addEventListener('change', () => { Store.setModeSetting(mode, r.dataset.set, r.value); MC.App.render(); }));
@@ -75,6 +86,7 @@
   V.act = function (act, el) {
     const s = S().settings; const mode = s.applyGlobal ? null : V.mode;
     switch (act) {
+      case 'voice-style': { const st = MC.V.STYLES[el.dataset.k]; Object.assign(s.voice, { style: el.dataset.k, depth: st.depth, pace: st.pace, phrasing: st.phrasing }); Store.save(); MC.App.render(); MC.V.say('Soll ich es dir bringen, oder brauchst du noch eine bessere Ausrede, um mich zu sehen?', { rate: 1 }); return true; }
       case 'voice-test': if (!MC.V.say('Soll ich es dir bringen, oder brauchst du noch eine bessere Ausrede, um mich zu sehen?', { rate: 1 })) UI.toast('Speech isn’t available here.'); return true;
       case 'set-mode': V.mode = el.dataset.m; MC.App.render(); return true;
       case 'preset': { const n = el.dataset.p; if (n !== 'Custom') Store.setModeSetting(mode, 'sliders', U.clone(Store.PRESETS[n])); Store.setModeSetting(mode, 'preset', n); MC.App.render(); return true; }

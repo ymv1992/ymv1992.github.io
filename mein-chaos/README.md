@@ -18,6 +18,10 @@ Axel's character sheet ships with the app (`assets/axel-reference.webp`); the ri
 
 Every text from Axel has **▶ Hear** (plays it like a voice note) and **Translate**; the **Translate** button in the chat header shows English under every message at once. The voice is a German voice built into the device, pitched lower and slower, with a voice picker, depth and pace in Settings → Axel’s voice (male voices such as Microsoft Conrad/Killian or Apple Markus/Yannick are chosen first when present). It is labelled as a device voice: a recorded or cloned character voice needs a separate text-to-speech service, which is not connected.
 
+## Axel's voice styles
+
+Settings → Axel’s voice has **Rom-com lead** (default: low, unhurried, a breath at each comma and a beat after each sentence, the last words lower and slower), **After midnight** (deepest and slowest) and **Natural**. Device voices can only change pitch, speed and pauses, so that is what a style sets; the best results come from a male neural voice (Edge's “Online (Natural)” Conrad or Killian, Apple's Enhanced/Premium German voices). It is labelled as a device voice, never a recorded actor.
+
 ## Write in English, send in German
 
 **Phone → Tools → Translator** is a page of its own: type (or say) any English sentence and tap **Show me in German**. Nothing goes to Axel. You can hear it, copy it, save it to the Lab, or put it in your message to Axel without sending. Paste German instead and it explains the line word by word. Sources, best first: Live AI (if on); the phrasebook for a line it knows; the browser's own on-device translator where one exists (recent desktop Chrome; nothing leaves the device, and formal *Sie* is flagged); otherwise honest word help.
