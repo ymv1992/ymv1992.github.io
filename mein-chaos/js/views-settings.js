@@ -35,6 +35,7 @@
       '<label class="field"><span>Text size: ' + Math.round(s.textScale * 100) + '%</span><input type="range" min="0.85" max="1.5" step="0.05" value="' + s.textScale + '" data-top-num="textScale"></label>' +
       '<label class="check"><input type="checkbox" data-top="reducedMotion" ' + (s.reducedMotion ? 'checked' : '') + '> Reduce motion (rain, fades, typing dots)</label>' +
       '<label class="check"><input type="checkbox" data-top="sound" ' + (s.sound ? 'checked' : '') + '> Sound and spoken voice</label>' +
+      voiceHTML() +
       '<label class="check"><input type="checkbox" data-top="captions" ' + (s.captions ? 'checked' : '') + '> Captions and transcripts for voice notes and calls</label>' +
       '<p class="small faint">Notifications: this app sends none. In-app notices never show message text.</p>' +
       '<hr><h2>Live AI</h2><p class="small muted">Optional. Without it, everything above runs offline with labelled local samples: scripted After Dark replies, Ewig Dein episodes 1–3, five starter books, a local pitch pool, Surprise Me and the full Lab.</p>' +
@@ -48,7 +49,19 @@
       '<p class="tiny faint" style="margin-top:20px">Mein Chaos · Ewig Dein. Fiction. All characters are adults and entirely fictional.</p></div></div>';
     bind(root);
   };
+  function voiceHTML() {
+    const vs = S().settings.voice; const list = MC.V.germanVoices(); const cur = MC.V.germanVoice();
+    if (!MC.V.canSpeak()) return '<p class="small faint">Spoken voice isn’t available in this browser.</p>';
+    return '<h3 style="margin-top:16px">Axel’s voice</h3><p class="small muted">Tap ▶ Hear on any of his texts to hear it like a voice note. This uses a German voice built into your device, set lower and slower; it is not a recorded character voice. Voices differ by device, and some ignore the depth setting.</p>' +
+      (list.length ? '<label class="field"><span>Voice</span><select data-voice="name">' + list.map((v) => '<option value="' + U.esc(v.name) + '"' + (cur && v.name === cur.name ? ' selected' : '') + '>' + U.esc(v.name) + (MC.V.isMale(v) ? ' · male' : '') + '</option>').join('') + '</select></label>' + (cur && !MC.V.isMale(cur) ? '<p class="tiny faint">No male German voice was found on this device. On Windows or Edge, “Microsoft Conrad” or “Killian” sound deepest; on iPhone or Mac, add “Markus” or “Yannick” under Settings → Accessibility → Spoken Content → Voices → German.</p>' : '')
+        : '<p class="tiny faint">No German voice is installed, so it may sound English. Add one in your device’s speech settings.</p>') +
+      '<label class="field"><span>Depth: ' + (vs.depth <= 0.55 ? 'very deep' : vs.depth <= 0.75 ? 'deep' : vs.depth < 0.95 ? 'slightly deep' : 'natural') + '</span><input type="range" min="0.3" max="1" step="0.05" value="' + vs.depth + '" data-voice-num="depth" aria-label="Voice depth (lower is deeper)"></label>' +
+      '<label class="field"><span>Pace: ' + (vs.pace <= 0.8 ? 'slow and low' : vs.pace < 0.97 ? 'unhurried' : 'normal') + '</span><input type="range" min="0.6" max="1.1" step="0.05" value="' + vs.pace + '" data-voice-num="pace" aria-label="Voice pace"></label>' +
+      '<div class="row"><button class="btn sm" data-act="voice-test">▶ Hear a sample</button></div>';
+  }
   function bind(root) {
+    root.querySelectorAll('[data-voice]').forEach((r) => r.addEventListener('change', () => { S().settings.voice.name = r.value; Store.save(); MC.V.say('Ich hab dein Kleid gefunden.', { rate: 1 }); }));
+    root.querySelectorAll('[data-voice-num]').forEach((r) => r.addEventListener('change', () => { S().settings.voice[r.dataset.voiceNum] = +r.value; Store.save(); MC.App.render(); }));
     const s = S().settings; const mode = s.applyGlobal ? null : V.mode;
     root.querySelectorAll('[data-slider]').forEach((r) => r.addEventListener('change', () => { const cur = Store.settingsFor(mode); const sl = U.clone(cur.sliders); sl[r.dataset.slider] = +r.value; Store.setModeSetting(mode, 'sliders', sl); Store.setModeSetting(mode, 'preset', 'Custom'); MC.App.render(); }));
     root.querySelectorAll('[data-set]').forEach((r) => r.addEventListener('change', () => { Store.setModeSetting(mode, r.dataset.set, r.value); MC.App.render(); }));
@@ -62,6 +75,7 @@
   V.act = function (act, el) {
     const s = S().settings; const mode = s.applyGlobal ? null : V.mode;
     switch (act) {
+      case 'voice-test': if (!MC.V.say('Soll ich es dir bringen, oder brauchst du noch eine bessere Ausrede, um mich zu sehen?', { rate: 1 })) UI.toast('Speech isn’t available here.'); return true;
       case 'set-mode': V.mode = el.dataset.m; MC.App.render(); return true;
       case 'preset': { const n = el.dataset.p; if (n !== 'Custom') Store.setModeSetting(mode, 'sliders', U.clone(Store.PRESETS[n])); Store.setModeSetting(mode, 'preset', n); MC.App.render(); return true; }
       case 'del-portrait': Store.setPortrait(null); MC.App.render(); return true;

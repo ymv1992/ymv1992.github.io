@@ -12,7 +12,7 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
 (async () => {
   await new Promise((r) => server.listen(0, r)); const URL = 'http://localhost:' + server.address().port + '/';
   const browser = await chromium.launch();
-  const page = async (opts) => { const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, opts || {})); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort()); const p = await ctx.newPage(); p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message)); await p.goto(URL); await p.waitForSelector('#thread'); return p; };
+  const page = async (opts) => { const o = Object.assign({}, opts || {}); delete o.init; const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, o)); await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort()); const p = await ctx.newPage(); if (opts && opts.init) await p.addInitScript(opts.init); p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message)); await p.goto(URL); await p.waitForSelector('#thread'); return p; };
   const fast = async (p) => p.evaluate(() => { MC.Store.state.settings.global.pacing = 'instant'; MC.Store.save(true); });
 
   await test('a first visit opens Axel’s text at 00:17 with the four replies and the three destinations', async () => {
@@ -115,6 +115,19 @@ const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
     t = await p.textContent('.lookup'); ok(/excuse me/i.test(t), t); ok(await p.locator('#reader .dl.open').count() === 1, 'line translation opened too');
     pt = await at('.eyebrow [lang=de]', 'Anprobe'); await p.mouse.click(pt.x, pt.y); await p.waitForSelector('.lookup'); ok(/fitting/.test(await p.textContent('.lookup')), 'book title words too');
     await p.click('.lookup [data-lk=save-w]'); ok(await p.evaluate(() => MC.Store.state.lab.phrases.some((x) => x.de === 'Anprobe')), 'word saved to Lab');
+    ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
+  });
+  await test('Translate shows English under every message; Hear plays his text in a deep device voice', async () => {
+    const p = await page({ init: () => { window.__spoken = []; const fake = { speaking: false, getVoices: () => [{ name: 'Google Deutsch', lang: 'de-DE' }, { name: 'Microsoft Conrad Online (Natural) - German (Germany)', lang: 'de-DE' }], cancel() {}, speak(u) { window.__spoken.push({ text: u.text, pitch: u.pitch, rate: u.rate, voice: u.voice && u.voice.name }); setTimeout(() => u.onend && u.onend(), 400); } };
+      Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; }; } });
+    ok(!(await p.isVisible('.bubble.them >> nth=0 >> .en')), 'English hidden at first');
+    await p.click('[data-act=translate-all]'); ok(await p.isVisible('.bubble.them >> nth=0 >> .en') && await p.isVisible('.bubble.them >> nth=2 >> .en'), 'all translated');
+    ok((await p.textContent('[data-act=translate-all]')).includes('English on'));
+    await p.click('[data-act=translate-all]'); ok(!(await p.isVisible('.bubble.them >> nth=1 >> .en')), 'toggle back');
+    ok(await p.locator('.bubble.them .hear').count() === 3, 'a Hear button on every text');
+    await p.click('.bubble.them >> nth=0 >> .hear'); ok((await p.textContent('.bubble.them >> nth=0 >> .hear')).includes('Stop'), 'shows playing');
+    const sp = await p.evaluate(() => window.__spoken[0]); ok(sp.text === 'Ich hab dein Kleid gefunden.', sp.text); ok(sp.pitch <= 0.7, 'deep pitch ' + sp.pitch); ok(/Conrad/.test(sp.voice), 'male voice picked: ' + sp.voice);
+    await p.waitForTimeout(600); ok((await p.textContent('.bubble.them >> nth=0 >> .hear')).includes('Hear'), 'resets after playing');
     ok(p.errors.length === 0, p.errors.join('; ')); await p.context().close();
   });
   await test('desktop keeps the current scene visible beside the phone', async () => {

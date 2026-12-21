@@ -225,7 +225,7 @@ pre.inspect { white-space: pre-wrap; word-break: break-word; background: var(--b
 .fullscreen { position: fixed; inset: 0; z-index: 55; background: var(--bg); overflow-y: auto; }
 .fullscreen .wrap { max-width: 680px; padding-top: 22px; }
 #toast { position: fixed; left: 50%; bottom: calc(var(--dock) + 18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; pointer-events: none; }
-#toast div { background: var(--surface2); border: 1px solid var(--gold); color: var(--ivory); padding: 8px 14px; border-radius: 999px; font-size: .86rem; margin-top: 6px; pointer-events: auto; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+#toast div { background: var(--surface2); border: 1px solid var(--gold); color: var(--ivory); padding: 8px 14px; border-radius: 14px; font-size: .86rem; width: max-content; max-width: min(86vw, 360px); text-align: center; margin-top: 6px; pointer-events: auto; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
 
 /* ---------- motion ---------- */
 .fade-in { animation: fade .28s ease-out; }
@@ -256,3 +256,10 @@ body.reduce-motion *, body.reduce-motion *::before { animation: none !important;
 .natural summary { display: inline; cursor: pointer; color: var(--muted); }
 .bookchoice .choice .de, .bookchoice .choice .en { display: block; }
 .bookchoice .choice .de { margin: 2px 0; }
+
+/* hear Axel / translate */
+.bubble .meta button.hear { color: var(--gold2); font-weight: 600; }
+.bubble .meta button.hear.on { color: var(--ivory); }
+.bubble.them.playing { box-shadow: 0 0 0 1px var(--gold), 0 0 18px rgba(214, 178, 106, .25); }
+.pill-btn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 6px 11px; font: 600 .74rem var(--sans); min-height: 32px; white-space: nowrap; }
+.pill-btn.on { border-color: var(--gold); color: var(--gold2); }

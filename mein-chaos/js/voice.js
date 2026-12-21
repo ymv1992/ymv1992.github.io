@@ -9,10 +9,20 @@
   V.canListen = () => !!(g.SpeechRecognition || g.webkitSpeechRecognition);
   let voices = [];
   function loadVoices() { if (synth) voices = synth.getVoices(); }
-  if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
-  V.germanVoice = function () {
+  if (synth) { loadVoices(); synth.onvoiceschanged = () => { const had = voices.length; loadVoices(); if (!had && voices.length && MC.App && MC.Store.state && MC.Store.state.ui.tab === 'settings') MC.App.render(); }; }
+  // Male German voices known on common systems (Edge/Windows, macOS/iOS, Chrome, Android); natural/online voices first.
+  const MALE = /conrad|killian|florian|ralf|stefan|markus|yannick|viktor|martin|hans|daniel|jonas|bernd|klaus|male|männ|deb-|ded-|-x-dea/i;
+  const voiceSet = () => (MC.Store && MC.Store.state && MC.Store.state.settings.voice) || { name: '', depth: 0.6, pace: 0.9 };
+  /** German voices, the likeliest deep male ones first. */
+  V.germanVoices = function () {
     const de = voices.filter((v) => /^de(-|_|$)/i.test(v.lang));
-    return de.find((v) => /male|männ|markus|hans|conrad|stefan|yannick|daniel/i.test(v.name)) || de[0] || null;
+    const score = (v) => (MALE.test(v.name) ? 0 : 2) + (/natural|online|neural|premium|enhanced/i.test(v.name) ? 0 : 1);
+    return de.slice().sort((a, b) => score(a) - score(b));
+  };
+  V.isMale = (v) => !!v && MALE.test(v.name);
+  V.germanVoice = function () {
+    const list = V.germanVoices(); const want = voiceSet().name;
+    return (want && list.find((v) => v.name === want)) || list[0] || null;
   };
   V.voiceLabel = function () { const v = V.germanVoice(); return v ? 'Device voice: ' + v.name + ' (not a character voice)' : (V.canSpeak() ? 'Device voice (no German voice installed; may sound English)' : 'Speech is not available in this browser'); };
   /** Speak text. opts: rate, onend, onboundary(charIndex). Returns false when muted or unavailable. */
@@ -22,13 +32,15 @@
     synth.cancel();
     const u = new g.SpeechSynthesisUtterance(text);
     u.lang = 'de-DE'; const v = V.germanVoice(); if (v) u.voice = v;
-    u.rate = opts.rate || 1; u.pitch = opts.pitch == null ? 0.8 : opts.pitch;
-    u.onend = () => { V.speaking = false; if (opts.onend) opts.onend(); };
-    u.onerror = () => { V.speaking = false; if (opts.onend) opts.onend(); };
+    const vs = voiceSet();
+    u.rate = Math.max(0.4, Math.min(2, (opts.rate || 1) * (opts.plain ? 1 : vs.pace))); u.pitch = opts.pitch != null ? opts.pitch : vs.depth;
+    V.speakingId = opts.id || null;
+    u.onend = () => { V.speaking = false; V.speakingId = null; if (opts.onend) opts.onend(); };
+    u.onerror = () => { V.speaking = false; V.speakingId = null; if (opts.onend) opts.onend(); };
     if (opts.onboundary) u.onboundary = (e) => opts.onboundary(e.charIndex);
     V.speaking = true; synth.speak(u); return true;
   };
-  V.stop = () => { if (synth) synth.cancel(); V.speaking = false; };
+  V.stop = () => { if (synth) synth.cancel(); V.speaking = false; V.speakingId = null; };
 
   /** One-shot recognition, started from a tap. cb(err, transcript). */
   V.listen = function (cb, lang) {

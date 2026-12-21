@@ -29,6 +29,7 @@
       '<header class="ph-head"><button class="icon" data-act="phone-contacts" aria-label="All contacts">' + UI.icon('back') + '</button>' +
       UI.portrait('', ' data-act="portrait-info"') +
       '<div class="who"><b>Axel</b><small>' + (live ? 'Live AI · storyteller connected' : 'Local sample replies · Live AI in Settings') + '</small></div>' +
+      (st.translation !== 'never' ? '<button class="pill-btn' + (st.translation === 'always' ? ' on' : '') + '" data-act="translate-all" aria-pressed="' + (st.translation === 'always') + '" title="Show English under every message">' + (st.translation === 'always' ? 'English on' : 'Translate') + '</button>' : '') +
       '<button class="icon" data-act="call-start" aria-label="Call Axel">' + UI.icon('call') + '</button>' +
       '<button class="icon" data-act="thread-menu" aria-label="Conversation options">' + UI.icon('more') + '</button></header>' +
       routesHTML(true) +
@@ -72,7 +73,7 @@
     return '<div class="bubble them' + (m.voice ? ' voice' : '') + '" id="m-' + m.id + '" data-id="' + m.id + '">' + vo +
       (showTranscript ? '<div class="' + (m.voice ? 'transcript' : 'de') + '" lang="de" data-en="' + U.esc(m.en || '') + '" data-src="After Dark">' + U.esc(m.de) + '</div>' : '') +
       '<div class="en">' + U.esc(m.en || '') + '</div>' +
-      '<div class="meta">' + (set().translation !== 'never' ? '<button data-act="reveal" data-id="' + m.id + '" aria-label="Show English">EN</button>' : '') + '<button data-act="save-bubble" data-id="' + m.id + '" aria-label="Save to Lab">+ Lab</button>' + (m.call ? '<span class="tiny faint">on call</span>' : '') + '</div></div>';
+      '<div class="meta">' + (!m.voice ? '<button data-act="play" data-id="' + m.id + '" class="hear' + (MC.V.speakingId === m.id ? ' on' : '') + '" aria-label="Hear Axel say it">' + (MC.V.speakingId === m.id ? '■ Stop' : '▶ Hear') + '</button>' : '') + (set().translation !== 'never' ? '<button data-act="reveal" data-id="' + m.id + '" aria-label="Translate this message">Translate</button>' : '') + '<button data-act="save-bubble" data-id="' + m.id + '" aria-label="Save to Lab">+ Lab</button>' + (m.call ? '<span class="tiny faint">on call</span>' : '') + '</div></div>';
   }
   function polishHTML() {
     const p = P.polish;
@@ -126,7 +127,16 @@
       case 'why': P.openWhy[el.dataset.id] = !P.openWhy[el.dataset.id]; MC.App.render(); return true;
       case 'retry-check': { const id = el.dataset.id; const inp = document.querySelector('[data-retry="' + id + '"]'); const out = document.querySelector('[data-retry-out="' + id + '"]'); const v = inp.value.trim(); if (!v) return true; const fb2 = MC.G.analyse(v); const ok = !fb2 || fb2.grammarOk; out.textContent = ok ? 'That works. Nicely done.' : 'Close: ' + fb2.natural; MC.G.attempt(S().lab, 'writing', ok, 'retry'); MC.G.trackRules(S().lab, v, null); MC.Store.save(); return true; }
       case 'save-fix': { const fb = UI.feedbackStore[el.dataset.id] || (t.messages.find((m) => m.id === el.dataset.id) || {}).fb; if (fb) { const c = fb.changes[0]; const p = MC.G.addPhrase(S().lab, { de: fb.natural, en: c.why, source: 'Correction', missed: true }); const rule = MC.G.ruleOf(c); if (rule) { MC.G.teachRule(S().lab, rule, c.to); if (p) p.core = c.to; } MC.Store.save(); UI.toast('Saved to Memory Crypt'); } return true; }
-      case 'play': { const m = t.messages.find((x) => x.id === el.dataset.id); if (m) { if (!S().settings.sound) { UI.toast('Sound is off in Settings. Transcript shown.'); return true; } if (!MC.V.say(m.de, { rate: set().voiceSpeed })) UI.toast('Speech isn’t available here. Transcript shown.'); else UI.toast(MC.V.voiceLabel(), 2200); } return true; }
+      case 'play': {
+        const m = t.messages.find((x) => x.id === el.dataset.id); if (!m) return true;
+        if (MC.V.speakingId === m.id) { MC.V.stop(); P.markPlaying(null); return true; }
+        if (!S().settings.sound) { UI.toast('Sound is off in Settings. Transcript shown.'); return true; }
+        if (!MC.V.say(m.de, { rate: set().voiceSpeed, id: m.id, onend: () => P.markPlaying(null) })) { UI.toast('Speech isn’t available in this browser. Transcript shown.'); return true; }
+        P.markPlaying(m.id);
+        if (!P.voiceNoted) { P.voiceNoted = true; UI.toast('Device voice. Adjust it in Settings → Axel’s voice.', 2600); }
+        return true;
+      }
+      case 'translate-all': { const cur = set().translation; MC.Store.setModeSetting(S().settings.applyGlobal ? null : 'afterdark', 'translation', cur === 'always' ? 'tap' : 'always'); MC.App.render(); return true; }
       case 'skip-typing': if (P.skip) P.skip(); return true;
       case 'polish': { const ta = document.getElementById('draft'); const v = ta.value.trim(); if (!v) { UI.toast('Write something first'); return true; } P.polish = { text: v, fb: null }; UI.feedbackFor(v, 'afterdark').then((fb) => { P.polish = { text: v, fb: fb && fb.natural !== fb.original ? fb : null }; MC.App.render(); }); return true; }
       case 'polish-asis': P.send(P.polish.text); return true;
@@ -144,6 +154,11 @@
     return false;
   };
   /** Push-to-talk: only on tap. A denied microphone leaves typing fully working. */
+  /** Update the play buttons in place (no re-render, so the thread doesn't jump). */
+  P.markPlaying = function (id) {
+    document.querySelectorAll('.bubble .hear, .bubble .play button').forEach((b) => { const on = b.dataset.id === id; b.classList.toggle('on', on); if (b.classList.contains('hear')) b.textContent = on ? '■ Stop' : '▶ Hear'; });
+    document.querySelectorAll('.bubble.them').forEach((b) => b.classList.toggle('playing', b.dataset.id === id));
+  };
   P.mic = function (cb, lang) {
     if (!MC.V.canListen()) { UI.toast('Speech input isn’t supported in this browser. Typing works as usual.'); return; }
     UI.toast('Listening… speak now');
