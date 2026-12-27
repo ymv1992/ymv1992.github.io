@@ -89,6 +89,8 @@
       bd.containers.sort((a, b2) => (a.date + D.SLOTS.indexOf(a.slot)).localeCompare(b2.date + D.SLOTS.indexOf(b2.slot))).map((c) => { const st = storageAdvice(c.recipe, c.date, bd.prepDate); return '<tr><td>' + U.fmtDate(c.date, { weekday: 'short', month: 'short', day: 'numeric' }) + '</td><td>' + D.SLOT_LABEL[c.slot] + '</td><td>' + U.esc(c.recipe.name) + '</td><td>' + U.fmt(c.servings, 2) + ' serving' + (c.servings === 1 ? '' : 's') + (c.recipe.servingWeightG ? ' (≈' + U.fmt(c.recipe.servingWeightG * c.servings) + ' g)' : '') + '</td><td class="small">' + (c.n ? SP.Shared.macroLine(c.n) : '') + '</td><td class="small st-' + st.where + '">' + U.esc(st.text) + (c.recipe.reheat ? '. Reheat: ' + U.esc(c.recipe.reheat) : '') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
       '<p class="small muted">Food-safety notes are general guidance, not a guarantee: refrigerate within 2 hours of cooking, keep the fridge at or below 40°F (4°C), and reheat leftovers until steaming hot (165°F / 74°C). When in doubt, throw it out.</p></section>';
   };
+  // falls back to the shopping list page if the grocery module hasn't loaded yet
+  A['see-grocery'] = (el) => (SP.Grocery && SP.Grocery.showSummary ? SP.Grocery.showSummary(el.dataset.week) : SP.App.go('grocery/list/' + el.dataset.week));
   A.print = () => window.print();
   A['prep-check'] = (el) => SP.App.commit('Prep checklist', (s) => { const p = s.prep[el.dataset.key] = s.prep[el.dataset.key] || { checks: {} }; p.checks[el.dataset.task] = el.checked; });
   A['prep-reset'] = (el) => SP.App.commit('Checklist reset', (s) => { delete s.prep[el.dataset.key]; }, { undo: true });
