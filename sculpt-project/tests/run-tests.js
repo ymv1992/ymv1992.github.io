@@ -110,5 +110,14 @@ test('steps and nutrition text are not shopping items', () => {
   ['Oats (I used Quick Oats)', 'Chicken breast', 'Light Mozzarella (I used Trader Joe’s Light'].forEach((x) => assert.ok(!N.notShoppable(x), x));
 });
 
+test('shopping amounts use whole items and US weights', () => {
+  const a = (n, g) => N.shopAmount(g, { family: 'mass', name: n, norm: N.normName(n) }).replace(/<[^>]+>/g, '');
+  assert.strictEqual(a('Bananas', 303), 'about 3 bananas (11 oz)');
+  assert.strictEqual(a('Chicken breast, raw', 882), 'about 2 lb');
+  assert.strictEqual(a('Black pepper', 2), 'a small amount');
+  assert.strictEqual(a('Ground beef', 128), '5 oz');
+  assert.ok(!/\bg\)|\d g\b/.test(a('Greek yogurt', 443)));
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

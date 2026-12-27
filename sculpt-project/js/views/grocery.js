@@ -77,7 +77,7 @@
         '<p class="small">Estimated cost: <b>' + (priced.length ? U.money(U.sum(priced)) : '—') + '</b>' + (priced.length < needed ? ' <span class="muted">(' + priced.length + ' of ' + needed + ' items have a price you entered — <a href="#/grocery/prices/' + ws + '">add prices</a>; no store prices are guessed)</span>' : '') + ' · Weekly budget: ' + U.money(S().profile.groceryBudget) + '</p>' +
         Object.keys(D.AISLES).filter((a) => byAisle[a]).map((a) => '<h3 class="slot-h">' + D.AISLES[a] + '</h3><ul class="glist">' + byAisle[a].sort((x, y) => x.name.localeCompare(y.name)).map((r) => {
           const ck = !!g.items[r.key];
-          const amt = r.family === 'text' ? U.esc(r.amountText || '') : r.amount === null ? 'amount not specified' : r.need === 0 ? 'covered by pantry' : N.fmtAmount(r.need, r.family, r.unit) + (r.have ? ' <small class="muted">(need ' + N.fmtAmount(r.amount, r.family, r.unit) + ', have ' + N.fmtAmount(r.have, r.family, r.unit) + ')</small>' : '');
+          const amt = r.family === 'text' ? U.esc(r.amountText || '') : r.amount === null ? 'amount not specified' : r.need === 0 ? 'covered by pantry' : N.shopAmount(r.need, r) + (r.have ? ' <small class="muted">(recipes need ' + N.shopAmount(r.amount, r).replace(/<[^>]+>/g, '') + ', pantry has ' + N.shopAmount(r.have, r).replace(/<[^>]+>/g, '') + ')</small>' : '');
           return '<li class="' + (ck ? 'done' : '') + (r.need === 0 ? ' covered' : '') + '"><label class="check"><input type="checkbox" data-change="g-check" data-week="' + ws + '" data-key="' + U.attr(r.key) + '"' + (ck ? ' checked' : '') + '><span><b>' + U.esc(r.name) + '</b> — ' + amt + '</span></label><small class="muted">' + (r.cost ? U.money(r.cost.cost) + (r.cost.packs ? ' (' + r.cost.packs + ' pack' + (r.cost.packs > 1 ? 's' : '') + ')' : '') + ' · ' : '') + U.esc(r.sources.slice(0, 3).join(', ')) + (r.sources.length > 3 ? '…' : '') + '</small>' + (r.custom ? '<button class="icon-btn small no-print" data-action="g-custom-del" data-week="' + ws + '" data-id="' + r.custom.id + '" aria-label="Remove ' + U.attr(r.name) + '">' + UI.icon('x') + '</button>' : '') + '</li>';
         }).join('') + '</ul>').join('') + '</section>');
   }
@@ -87,7 +87,7 @@
     if (!rows.length) return UI.toast('Nothing on the list yet — generate a menu first.', { type: 'warn' });
     const covered = rows.length - need.length;
     const byAisle = U.groupBy(need, (r) => r.aisle || 'pantry');
-    const amt = (r) => r.family === 'text' ? U.esc(r.amountText || '') : r.amount === null ? '<span class="muted">amount not specified</span>' : N.fmtAmount(r.need, r.family, r.unit);
+    const amt = (r) => r.family === 'text' ? U.esc(r.amountText || '') : r.amount === null ? '<span class="muted">amount not specified</span>' : N.shopAmount(r.need, r);
     const priced = need.filter((r) => r.cost).map((r) => r.cost.cost);
     UI.modal({ title: 'Your grocery list', body:
       '<p class="small">' + need.length + ' item' + (need.length === 1 ? '' : 's') + ' to buy for the week of ' + U.esc(U.fmtDate(ws)) + (covered ? ' · ' + covered + ' already covered by your pantry' : '') +
