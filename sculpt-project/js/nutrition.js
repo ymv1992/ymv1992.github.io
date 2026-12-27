@@ -148,9 +148,14 @@
   const PREP_WORDS = /\b(raw|uncooked|fresh|freshly|chopped|minced|diced|sliced|thinly|finely|cubed|shredded|grated|cut into.*|to taste|optional|large|medium|small|boneless|skinless|organic|plain|of choice|your choice|or any.*|divided|packed|softened|melted|weighed raw|drained|rinsed|peeled|halved|crushed|ground(?= (cinnamon|cumin|pepper|nutmeg))|lean)\b/g;
   N.normName = function (name) {
     let s = U.norm(String(name || '').replace(/\([^)]*\)/g, ' ').split(',')[0]);
+    // "X or Y" alternatives: shop for the first one
+    const alt = s.split(/\s+or\s+|\s+or$/)[0]; if (alt.trim()) s = alt;
+    s = s.replace(/\b\d+(\s+\d+)*\s*(oz|g|lb|lbs|ml|kg)?\b/g, ' ') // stray numbers from PDF text ("96/4 ground beef", "juice of 1.5 lemon")
+      .replace(/^\s*(a\s+)?(handful|pinch|dash|splash|sprinkle|drizzle|squeeze|juice|zest|garnish)\s+(of\s+|with\s+)?/, ' ');
     s = s.replace(PREP_WORDS, ' ').replace(/\s+/g, ' ').trim();
+    s = s.replace(/(berr|cherr|jell|anchov|cranberr)ies\b/g, '$1y').replace(/\b(\w{3,}[^aeiou])oes\b/g, '$1o'); // berries → berry, tomatoes → tomato
     s = s.replace(/\b(\w{4,})s\b/g, (m, w) => (/(ss|us|is)$/.test(m) ? m : w)); // naive singular
-    return s;
+    return s.trim();
   };
   let matchCache = {};
   N.clearMatchCache = () => { matchCache = {}; };
@@ -360,14 +365,23 @@
     return 'pantry';
   };
   /** items: [{recipe, portions}] where portions = number of servings eaten. Returns aggregated list. */
+  /** Lines from PDF-parsed recipes that are really cooking steps, serving notes or nutrition text, not something to buy. */
+  N.notShoppable = function (name) {
+    const t = U.norm(String(name || '').replace(/\([^)]*(\)|$)/g, ' ')); // ignore "(I used …)" style notes
+    if (!t) return true;
+    if (/^(add|mix|place|cook|bake|stir|combine|serve|top|preheat|pour|whisk|fold|spread|transfer|remove|cut|slice|season|flip|air fry|fry|let|then|repeat|optional|for the|to serve|f for|minutes?|once|until|enjoy|with|from|one|this|and|or|make|use)\b/.test(t)) return true;
+    if (/\b(total (fat|carbohydrate|carbs|protein)|calories|kcal|per serving|sodium \d|serving size)\b/.test(t)) return true;
+    if (/\b(it is|should|mine were|you can|i used|if you|until golden)\b/.test(t)) return true;
+    return t.split(' ').length > 12;
+  };
   N.aggregate = function (items) {
-    const map = {};
+    const map = {}; N.aggregate.skipped = 0;
     items.forEach((it) => {
       const r = it.recipe; if (!r) return;
       const factor = it.portions / (r.servings || 1);
       r.ingredients.forEach((l) => {
         const nn = N.normName(l.name);
-        if (!nn || /^(water|ice|cold water|hot water|warm water)$/.test(nn)) return;
+        if (!nn || /^(water|ice|cold water|hot water|warm water)$/.test(nn) || N.notShoppable(l.name)) { if (nn && N.notShoppable(l.name)) N.aggregate.skipped++; return; }
         const linked = l.ingredientId ? N.ingredient(l.ingredientId) : null;
         const m = linked ? { ingredient: linked } : N.matchIngredient(l.name);
         const ingr = m ? m.ingredient : null;
