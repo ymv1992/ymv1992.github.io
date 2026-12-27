@@ -112,7 +112,7 @@
       '<section class="card"><h2 class="h-sm">Meal-prep blocks</h2><p class="small muted">Weeks start on Monday. Default: Block A = Mon–Wed (prep Sunday), Block B = Thu–Sun (prep Wednesday).</p><fieldset><legend>Block A days</legend><div class="chip-row">' + blockOpts('A') + '</div></fieldset><fieldset><legend>Block B days</legend><div class="chip-row">' + blockOpts('B') + '</div></fieldset>' +
       '<fieldset><legend>Prep days</legend><div class="chip-row">' + DOW.map((d, i) => UI.check(d.slice(0, 3), 'prepDays', S().profile.prepDays.indexOf(i) >= 0, String(i), true)).join('') + '</div></fieldset></section>' +
       '<section class="card"><h2 class="h-sm">Commute days</h2><p class="small muted">Which days are commute days is set in Training → Schedule. Storage available on commute days:</p><div class="chip-row">' + UI.check('Fridge at work', 'c_fridge', st.commute.fridge) + UI.check('Insulated bag / ice pack', 'c_bag', st.commute.insulatedBag) + UI.check('Microwave available', 'c_micro', st.commute.microwave) + '</div></section>' +
-      '<section class="card"><h2 class="h-sm">Tracking</h2><div class="chip-row">' + UI.check('Track fiber', 'fiberTracking', st.fiberTracking) + UI.check('Track water', 'hydrationTracking', st.hydrationTracking) + UI.check('Optional cycle tracking', 'cycleTracking', st.cycleTracking) + UI.check('Show grocery list after generating a menu', 'groceryAfterGen', st.groceryAfterGen !== false) + '</div>' +
+      '<section class="card"><h2 class="h-sm">Tracking</h2><div class="chip-row">' + UI.check('Track fiber', 'fiberTracking', st.fiberTracking) + UI.check('Track water', 'hydrationTracking', st.hydrationTracking) + UI.check('Optional cycle tracking', 'cycleTracking', st.cycleTracking) + '</div>' +
       UI.field('Theme', 'theme', st.theme, { type: 'select', options: [['light', 'Powder pink (light)'], ['dark', 'Dark rose'], ['auto', 'Match my device']] }) + '</section>' +
       '<div class="sticky-actions"><button class="btn primary">Save</button></div></form>' +
       '<section class="card"><h2 class="h-sm">Reset the recommendation engine</h2><p class="small">Clears learned preferences and recipe cooldowns. Ratings, feedback and history are kept.</p><button class="btn small ghost" data-action="engine-reset">Reset engine</button></section>';
@@ -123,7 +123,7 @@
     const A1 = (fd.blockA || []).map(Number), B1 = (fd.blockB || []).map(Number);
     if (!A1.length || !B1.length || A1.some((x) => B1.indexOf(x) >= 0)) return UI.toast('Each block needs at least one day, and a day can only be in one block.', { type: 'warn' });
     SP.App.commit('Planning settings saved', (s) => {
-      Object.assign(s.settings, { groceryAfterGen: !!fd.groceryAfterGen, rotation: { fav: fav, mid: mid, fresh: fresh }, defaultCooldownDays: U.num(fd.cooldown) || 0, blocks: { A: A1.sort(), B: B1.sort() }, commute: { fridge: fd.c_fridge, insulatedBag: fd.c_bag, microwave: fd.c_micro }, fiberTracking: fd.fiberTracking, hydrationTracking: fd.hydrationTracking, cycleTracking: fd.cycleTracking, theme: fd.theme });
+      Object.assign(s.settings, { rotation: { fav: fav, mid: mid, fresh: fresh }, defaultCooldownDays: U.num(fd.cooldown) || 0, blocks: { A: A1.sort(), B: B1.sort() }, commute: { fridge: fd.c_fridge, insulatedBag: fd.c_bag, microwave: fd.c_micro }, fiberTracking: fd.fiberTracking, hydrationTracking: fd.hydrationTracking, cycleTracking: fd.cycleTracking, theme: fd.theme });
       s.profile.prepDays = (fd.prepDays || []).map(Number);
     }, { undo: true, toast: 'Saved' });
   };

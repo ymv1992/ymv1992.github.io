@@ -81,26 +81,25 @@
           return '<li class="' + (ck ? 'done' : '') + (r.need === 0 ? ' covered' : '') + '"><label class="check"><input type="checkbox" data-change="g-check" data-week="' + ws + '" data-key="' + U.attr(r.key) + '"' + (ck ? ' checked' : '') + '><span><b>' + U.esc(r.name) + '</b> — ' + amt + '</span></label><small class="muted">' + (r.cost ? U.money(r.cost.cost) + (r.cost.packs ? ' (' + r.cost.packs + ' pack' + (r.cost.packs > 1 ? 's' : '') + ')' : '') + ' · ' : '') + U.esc(r.sources.slice(0, 3).join(', ')) + (r.sources.length > 3 ? '…' : '') + '</small>' + (r.custom ? '<button class="icon-btn small no-print" data-action="g-custom-del" data-week="' + ws + '" data-id="' + r.custom.id + '" aria-label="Remove ' + U.attr(r.name) + '">' + UI.icon('x') + '</button>' : '') + '</li>';
         }).join('') + '</ul>').join('') + '</section>');
   }
-  /** Shown after a menu is generated: the week's shopping list, sorted by aisle. */
-  V.showAfterGenerate = function (ws) {
+  /** Shown when you finish reviewing the menu or meal prep: the week's shopping list, sorted by aisle. */
+  V.showSummary = function (ws) {
     const L = listRows(ws, 'week'); const rows = L.rows; const need = rows.filter((r) => r.need !== 0);
-    if (!rows.length) return;
+    if (!rows.length) return UI.toast('Nothing on the list yet — generate a menu first.', { type: 'warn' });
     const covered = rows.length - need.length;
     const byAisle = U.groupBy(need, (r) => r.aisle || 'pantry');
     const amt = (r) => r.family === 'text' ? U.esc(r.amountText || '') : r.amount === null ? '<span class="muted">amount not specified</span>' : N.fmtAmount(r.need, r.family, r.unit);
     const priced = need.filter((r) => r.cost).map((r) => r.cost.cost);
-    UI.modal({ title: 'Your grocery list is ready', body:
+    UI.modal({ title: 'Your grocery list', body:
       '<p class="small">' + need.length + ' item' + (need.length === 1 ? '' : 's') + ' to buy for the week of ' + U.esc(U.fmtDate(ws)) + (covered ? ' · ' + covered + ' already covered by your pantry' : '') +
       (priced.length ? ' · estimated ' + U.money(U.sum(priced)) + (priced.length < need.length ? ' for the ' + priced.length + ' items you have prices for' : '') : '') + '.</p>' +
-      '<label class="check small"><input type="checkbox" data-change="g-autoshow"' + (S().settings.groceryAfterGen !== false ? ' checked' : '') + '><span>Show the grocery list every time I generate a menu</span></label>' +
+      '<p class="small muted">Changed your mind about a meal? Change it on the Weekly Menu — this list updates automatically.</p>' +
       '<div class="glist-summary">' + Object.keys(D.AISLES).filter((a) => byAisle[a]).map((a) => '<h3 class="slot-h">' + D.AISLES[a] + '</h3><ul class="simple-list small">' +
         byAisle[a].sort((x, y) => x.name.localeCompare(y.name)).map((r) => '<li><b>' + U.esc(r.name) + '</b> — ' + amt(r) + '</li>').join('') + '</ul>').join('') + '</div>' +
       (L.skipped ? '<p class="small muted">' + L.skipped + ' recipe line' + (L.skipped === 1 ? ' was' : 's were') + ' left out because they read like cooking steps or nutrition text from the book, not groceries.</p>' : ''),
       footer: '<button class="btn ghost" data-close>Close</button><a class="btn primary" href="#/grocery/list/' + ws + '" data-close>Open shopping list</a>' });
   };
-  SP.Grocery = { rows: listRows, showAfterGenerate: V.showAfterGenerate };
-  // the summary opens from the Weekly Menu, so its toggle lives in the shared actions
-  SP.Shared.actions['g-autoshow'] = (el) => SP.App.commit('Grocery list setting', (s) => { s.settings.groceryAfterGen = el.checked; }, { render: false, toast: el.checked ? 'The grocery list will show after each menu generation.' : 'Turned off. Find the list any time under Groceries & Pantry.' });
+  SP.Grocery = { rows: listRows, showSummary: V.showSummary };
+  SP.Shared.actions['see-grocery'] = (el) => V.showSummary(el.dataset.week); // used by Weekly Menu and Meal Prep
   A.print = () => window.print();
   A['g-scope'] = (el) => { ui().scope = el.value; SP.App.render(); };
   A['g-hide'] = (el) => { ui().hideHave = el.checked; SP.App.render(); };

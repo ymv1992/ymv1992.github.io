@@ -172,7 +172,7 @@
     const w = Object.assign({}, BASE_W, MODE_W[mode] || {});
     if (S().settings.planOptions.lowCost) w.cost = Math.max(w.cost, 2);
     if (S().settings.planOptions.usePantry) w.pantry = Math.max(w.pantry, 1.5);
-    if (S().settings.planOptions.minimizeWaste) w.overlap = Math.max(w.overlap, 1.5);
+    if (S().settings.planOptions.minimizeWaste) w.overlap = Math.max(w.overlap, 2);
     return w;
   };
   E.LABELS = { rating: 'Your rating', macro: 'Macro fit', recency: 'Not eaten recently', frequency: 'Low recent frequency', prefs: 'Learned preferences', cost: 'Cost', time: 'Prep time', training: 'Training-day fit', pantry: 'Pantry ingredients', satisfaction: 'Past satisfaction', overlap: 'Ingredient overlap', novelty: 'Variety / novelty' };
@@ -320,7 +320,7 @@
     daySlots.forEach((slots, i) => slots.forEach((s) => { const locked = base && base.days[i] && (base.days[i].slots[s] || []).some((it) => it.locked); if (!locked) autoTotal++; }));
     const want = { fav: autoTotal * quotas.fav / 100, mid: autoTotal * quotas.mid / 100, fresh: autoTotal * quotas.fresh / 100 };
     const got = { fav: 0, mid: 0, fresh: 0 }; let repeats = 0;
-    const usedCuisines = new Set(); const blockNames = { A: new Set(), B: new Set() };
+    const usedCuisines = new Set(); const weekNames = new Set(); const blockNames = { A: weekNames, B: weekNames }; // overlap counts across the whole week so both blocks share ingredients
     const dinnersUsed = new Set(); const famWeek = {};
     const blockFirst = { A: {}, B: {} };
     const temp = mode === 'surprise' ? 1.5 : 4; const topK = mode === 'surprise' ? 12 : 6;
@@ -348,7 +348,8 @@
         if (day.slots[slot].length) return; // locked
         const slotTarget = { kcal: target.kcal * shares[slot], p: target.p * shares[slot] };
         // intentional repetition inside a prep block
-        const repeatKey = (slot === 'breakfast' && o.repeatBreakfast) || (slot === 'lunch' && o.repeatLunch) ? slot : null;
+        const REPEAT_OPT = { breakfast: 'repeatBreakfast', lunch: 'repeatLunch', dinner: 'repeatDinner', snack: 'repeatSnack', pre: 'repeatSnack', post: 'repeatSnack' };
+        const repeatKey = o[REPEAT_OPT[slot]] ? slot : null;
         if (repeatKey && blockFirst[block][slot]) {
           const r = SP.Store.recipe(blockFirst[block][slot]);
           const ctx0 = { date: date, slot: slot, dayType: dayType, commute: commute, block: block, weekStart: weekStart, mode: mode, lastUse: lastUse, allowRepeat: true, prepAhead: true };
