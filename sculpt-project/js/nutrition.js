@@ -421,6 +421,66 @@
     });
     return have;
   };
+  /* Typical store weights (USDA-style averages) so the shopping list can say "about 3 bananas" instead of grams.
+     [pattern on the shopping name, grams each, singular, plural]. Earlier entries win. */
+  const EACH = [
+    [/\b(black|white|cayenne|chili|chilli|lemon) pepper\b|pepper flakes?\b|peppercorn|\b(sundried|sun dried|canned|crushed|diced|tomato paste|tomato sauce)\b|powder\b|\bdried\b|\bfrozen\b/, null], // spices, canned and frozen: not sold by the piece
+    [/\bgarlic (clove|cloves)\b|\bclove garlic\b|\bgarlic\b(?! (powder|salt|paste|sauce|butter|parmesan|herb))/, 5, 'garlic clove', 'garlic cloves'],
+    [/\bsweet potato\b/, 130, 'sweet potato', 'sweet potatoes'],
+    [/\bpotato\b/, 213, 'potato', 'potatoes'],
+    [/\bbanana\b/, 118, 'banana', 'bananas'], [/\bapple\b(?! (sauce|juice|cider|pie))/, 182, 'apple', 'apples'],
+    [/\bavocado\b(?! (oil|dressing|sauce))/, 150, 'avocado', 'avocados'],
+    [/\b(red |white |yellow |sweet )?onion\b(?! (powder|salt))/, 150, 'onion', 'onions'],
+    [/\b(green onion|spring onion|scallion)\b/, 15, 'green onion', 'green onions'],
+    [/\b(bell |red |green |yellow )?pepper\b(?! (flake|flakes|powder|jack))(?!.*\bblack\b)/, 120, 'bell pepper', 'bell peppers'],
+    [/\bjalapeno\b/, 14, 'jalapeño', 'jalapeños'], [/\bcucumber\b(?! pickled)/, 300, 'cucumber', 'cucumbers'],
+    [/\bzucchini\b/, 196, 'zucchini', 'zucchini'], [/\bcarrot\b(?! cake)/, 61, 'carrot', 'carrots'],
+    [/\b(cherry|grape) tomato\b/, 17, 'cherry tomato', 'cherry tomatoes'],
+    [/\btomato\b(?! (paste|sauce|puree|ketchup))(?!.*\b(sundried|sun dried|can|canned|diced)\b)/, 123, 'tomato', 'tomatoes'],
+    [/\blemon\b(?! (juice|pepper|zest))/, 58, 'lemon', 'lemons'], [/\blime\b(?! (juice|zest))/, 44, 'lime', 'limes'],
+    [/\borange\b(?! (juice|zest))/, 131, 'orange', 'oranges'],
+    [/\begg\b(?! (white|whites|yolk|noodle))/, 50, 'egg', 'eggs'],
+    [/\b(head of )?lettuce\b/, 600, 'head of lettuce', 'heads of lettuce'], [/\bbroccoli\b(?! slaw)(?!.*frozen)/, 300, 'head of broccoli', 'heads of broccoli'],
+    [/\bcauliflower\b(?! rice)(?!.*(frozen|riced))/, 575, 'head of cauliflower', 'heads of cauliflower'], [/\bcelery\b/, 40, 'celery stalk', 'celery stalks'],
+    [/\bmushroom\b/, 227, 'pack of mushrooms (8 oz)', 'packs of mushrooms (8 oz each)'], [/\bspinach\b(?!.*frozen)/, 142, 'bag of spinach (5 oz)', 'bags of spinach (5 oz each)'],
+    [/\b(cilantro|coriander|parsley|basil|mint|dill)\b(?! (dried|flake))(?!.*\bdried\b)/, 60, 'bunch', 'bunches'],
+    [/\bbagel\b/, 95, 'bagel', 'bagels'], [/\btortilla\b/, 45, 'tortilla', 'tortillas'], [/\b(bun|brioche bun|burger bun)\b/, 60, 'bun', 'buns']
+  ];
+  const LB = 453.592, OZ = 28.3495;
+  /** How many whole items to buy, or null if the item isn't sold by the piece. */
+  N.eachFor = function (norm, ingr) {
+    const hit = EACH.find((e) => e[0].test(norm || ''));
+    if (hit) return hit[1] ? { g: hit[1], one: hit[2], many: hit[3] } : null;
+    if (ingr && ingr.eachG && ingr.aisle === 'produce') return { g: ingr.eachG, one: ingr.eachLabel || 'item', many: (ingr.eachLabel || 'item') + 's' };
+    return null;
+  };
+  /** Shopping-friendly amount: whole items where it makes sense, otherwise lb / oz (US), never grams. */
+  N.shopAmount = function (amount, row) {
+    if (amount === null || amount === undefined) return 'as needed';
+    const fam = row.family, ingr = row.ingredientId ? N.ingredient(row.ingredientId) : null;
+    let grams = fam === 'mass' ? amount : null;
+    if (fam === 'volume' && ingr && ingr.density) grams = amount * ingr.density;
+    const each = grams !== null ? N.eachFor(row.norm || U.norm(row.name), ingr) : null;
+    if (grams !== null && grams > LB * 12) return '<span class="muted">check the recipe — the amount it lists looks wrong</span>'; // PDF parse slips like "56 lb" of muffins
+    if (fam === 'count') { const n = Math.ceil(amount - 0.1); n = Math.max(1, n); const u = row.unit && row.unit !== 'each' ? row.unit + (n > 1 && !/s$/.test(row.unit) ? 's' : '') : ''; return n + (u ? ' ' + u : ''); } // buy whole items: 6½ wedges → 7
+    if (each && grams > 0) {
+      const n = Math.max(1, Math.ceil(grams / each.g - 0.25)); // round up, but don't buy a whole extra for a sliver
+      return 'about ' + n + ' ' + (n === 1 ? each.one : each.many) + (grams >= OZ * 2 && each.one.indexOf('(') < 0 ? ' <small class="muted">(' + N.shopWeight(grams) + ')</small>' : '');
+    }
+    if (fam === 'mass') return N.shopWeight(amount);
+    if (fam === 'volume') {
+      const cups = amount / 236.588;
+      if (cups >= 4) return U.fmt(Math.ceil(cups / 4 * 4) / 4, 2) + ' quart' + (cups > 4 ? 's' : '') + ' <small class="muted">(' + U.fmt(cups, 1) + ' cups)</small>';
+      return N.fmtAmount(amount, fam, row.unit);
+    }
+    return N.fmtAmount(amount, fam, row.unit);
+  };
+  /** 0.4 lb → "7 oz"; 1.93 lb → "about 2 lb". Rounded up to what you'd pick off a shelf. */
+  N.shopWeight = function (g) {
+    if (g < OZ * 0.5) return 'a small amount';
+    if (g < LB) return Math.ceil(g / OZ) + ' oz';
+    return 'about ' + U.fmt(Math.ceil(g / LB * 4) / 4, 2) + ' lb';
+  };
   N.fmtAmount = function (amount, family, unit) {
     if (amount === null || amount === undefined) return 'as needed';
     if (family === 'mass') {
