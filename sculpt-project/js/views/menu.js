@@ -39,7 +39,7 @@
       '<div class="field"><span>Mode</span><p class="small muted">' + U.esc(MODE_DESC[mode] || '') + '</p></div>' +
       '<div class="btn-row end"><button class="btn primary">' + UI.icon('spark') + (plan ? ' Regenerate (keep locked)' : ' Generate week') + '</button></div></div>' +
       '<details><summary>Options</summary><div class="chip-row">' + [['repeatBreakfast', 'Repeat breakfast within a prep block'], ['repeatLunch', 'Repeat lunch within a prep block'], ['varyDinners', 'Vary dinners'], ['lowCost', 'Prioritise lower cost'], ['minimizeWaste', 'Reuse ingredients within a block'], ['usePantry', 'Use pantry items first'], ['snacks', 'Include snacks'], ['prePost', 'Include pre/post-workout meals on training days'], ['desserts', 'Allow desserts']].map((x) => UI.check(x[1], x[0], o[x[0]])).join('') + '</div></details></form>' +
-      (plan ? '<div class="btn-row"><button class="btn small ghost" data-action="lock-all" data-week="' + ws + '" data-v="1">' + UI.icon('lock') + ' Lock all</button><button class="btn small ghost" data-action="lock-all" data-week="' + ws + '" data-v="0">' + UI.icon('unlock') + ' Unlock all</button>' : '<div class="btn-row"><button class="btn small ghost" data-action="plan-blank" data-week="' + ws + '">Start a blank week</button>') +
+      (plan ? '<div class="btn-row"><a class="btn small" href="#/grocery/list/' + ws + '">' + UI.icon('cart') + ' Grocery list</a><button class="btn small ghost" data-action="lock-all" data-week="' + ws + '" data-v="1">' + UI.icon('lock') + ' Lock all</button><button class="btn small ghost" data-action="lock-all" data-week="' + ws + '" data-v="0">' + UI.icon('unlock') + ' Unlock all</button>' : '<div class="btn-row"><button class="btn small ghost" data-action="plan-blank" data-week="' + ws + '">Start a blank week</button>') +
       (st.plans[U.addDays(ws, -7)] ? '<button class="btn small ghost" data-action="copy-week" data-week="' + ws + '">Copy last week</button>' : '') +
       (plan ? '<button class="btn small ghost" data-action="copy-block" data-week="' + ws + '">Repeat Block A in Block B</button><button class="btn small danger-ghost" data-action="clear-week" data-week="' + ws + '">' + UI.icon('trash') + ' Clear week</button>' : '') + '</div></section>' +
       (plan ? renderPlan(plan) : UI.empty('No menu for this week yet', 'Generate a menu from your recipes, start blank and add meals yourself, or copy last week.'));
@@ -95,11 +95,14 @@
     const loggedCount = existing ? Plan.items(existing, (d, i, s, it) => !it.locked && SP.Log.forPlanItem(it.id)).length : 0;
     if (existing && Plan.items(existing, (d, i, s, it) => !it.locked).length && !(await UI.confirm('Regenerate this week?', 'Unlocked meals will be replaced; locked meals stay.' + (loggedCount ? ' ' + loggedCount + ' unlocked meal(s) already have a logged status — lock them first if you want to keep them. Their food-log entries are kept.' : '') + ' You can undo this.', 'Regenerate'))) return;
     const opts = {}; Object.keys(st.settings.planOptions).forEach((k) => { opts[k] = !!fd[k]; });
+    const showList = S().settings.groceryAfterGen !== false && !!SP.Grocery;
     SP.App.commit('Menu generated', (s) => {
       s.settings.planMode = fd.mode; s.settings.planOptions = opts;
       const plan = E.generateWeek({ weekStart: ws, mode: fd.mode, base: s.plans[ws] });
       s.plans[ws] = plan;
-    }, { undo: true, toast: 'Menu generated — lock what you like, then regenerate the rest.' });
+      if (s.grocery[ws]) { delete s.grocery[ws].done; s.grocery[ws].items = {}; } // a new menu means a new shopping list
+    }, { undo: true, toast: showList ? 'Menu generated' : 'Menu generated — lock what you like, then regenerate the rest.' });
+    if (showList) SP.Grocery.showAfterGenerate(ws);
   };
   A['plan-blank'] = (el) => SP.App.commit('Blank week', (s) => { Plan.ensure(s, el.dataset.week); });
   A['lock-all'] = (el) => SP.App.commit(el.dataset.v === '1' ? 'Locked all' : 'Unlocked all', (s) => { Plan.items(s.plans[el.dataset.week]).forEach((x) => { x.item.locked = el.dataset.v === '1'; }); });

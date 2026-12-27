@@ -100,5 +100,15 @@ test('portions never exceed 3 servings and prefer ≤ 2', () => {
   assert.strictEqual(SP.E.bestPortion({ kcal: 220, p: 17 }, { kcal: 450, p: 35 }), 2);
 });
 
+console.log('Grocery names');
+test('ingredient names are cleaned for shopping', () => {
+  assert.strictEqual(N.normName('Tomatoes'), 'tomato'); assert.strictEqual(N.normName('Raspberries'), 'raspberry'); assert.strictEqual(N.normName('Cookies'), 'cookie');
+  assert.strictEqual(N.normName('96/4 ground beef'), 'ground beef'); assert.strictEqual(N.normName('Flex vanilla whey protein powder or protein of choice'), 'flex vanilla whey protein powder');
+});
+test('steps and nutrition text are not shopping items', () => {
+  ['Total Fat 8g', 'Add chicken breast into a bowl and', 'ONE SANDWICH', 'Enjoy!'].forEach((x) => assert.ok(N.notShoppable(x), x));
+  ['Oats (I used Quick Oats)', 'Chicken breast', 'Light Mozzarella (I used Trader Joe’s Light'].forEach((x) => assert.ok(!N.notShoppable(x), x));
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -307,7 +307,7 @@ html[data-theme="dark"] .badge { background: var(--surface-2); }
 .gen-form summary { cursor: pointer; font-weight: 600; color: var(--muted); }
 .block-h { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin: 1.4rem 0 .6rem; }
 .week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-.day-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.day-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem; box-shadow: var(--shadow); display: flex; flex-direction: column; min-width: 0; }
 .day-card.today { border-color: var(--accent-2); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent), var(--shadow); }
 .day-card > header { display: flex; justify-content: space-between; align-items: flex-start; gap: .4rem; }
 .day-card > header .chip-row { margin: 0; }
@@ -450,7 +450,7 @@ html[data-theme="dark"] .toast { background: #F8E8EE; color: #2A1A20; }
   .modal { border-radius: var(--radius) var(--radius) 0 0; max-height: 92vh; }
   .rgrid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .7rem; }
   .rcard .thumb { height: 92px; }
-  .week-grid { grid-template-columns: 1fr; }
+  .week-grid { grid-template-columns: minmax(0, 1fr); }
   .ph-compare { grid-template-columns: 1fr 1fr; gap: .4rem; }
 }
 
@@ -470,5 +470,11 @@ html[data-theme="dark"] .toast { background: #F8E8EE; color: #2A1A20; }
   .card { box-shadow: none; break-inside: avoid; border-color: #ddd; }
   .grid-2col, .grid-3 { display: block; }
   a { color: inherit; text-decoration: none; }
-  .week-grid { grid-template-columns: repeat(2, 1fr); }
+  .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* grocery summary after generating a menu */
+.glist-summary li { overflow-wrap: anywhere; }
+.glist-summary .slot-h { margin-top: .9rem; }
+.g-progress { height: .45rem; background: var(--line); border-radius: 999px; overflow: hidden; margin: .2rem 0 .7rem; }
+.g-progress span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.glist .check { min-height: 2.2rem; } /* bigger tap targets in the store */
