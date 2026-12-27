@@ -100,6 +100,7 @@
       s.settings.planMode = fd.mode; s.settings.planOptions = opts;
       const plan = E.generateWeek({ weekStart: ws, mode: fd.mode, base: s.plans[ws] });
       s.plans[ws] = plan;
+      if (s.grocery[ws]) { delete s.grocery[ws].done; s.grocery[ws].items = {}; } // a new menu means a new shopping list
     }, { undo: true, toast: showList ? 'Menu generated' : 'Menu generated — lock what you like, then regenerate the rest.' });
     if (showList) SP.Grocery.showAfterGenerate(ws);
   };

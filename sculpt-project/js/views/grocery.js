@@ -58,6 +58,11 @@
   }
   function renderList(body, ws) {
     const f = ui(); const L = listRows(ws, f.scope); const rows = L.rows, items = L.items, foods = L.foods, g = L.g;
+    if (g.done) {
+      body.innerHTML = '<section class="card"><div class="empty"><h2 class="h-sm">' + UI.icon('check') + ' Shopping done</h2><p class="muted">You cleared this week’s list on ' + U.esc(U.fmtDate(g.done.slice(0, 10))) + '. It comes back automatically when you generate a new menu for this week.</p>' +
+        '<div class="btn-row"><button class="btn" data-action="g-restore" data-week="' + ws + '">Bring the list back</button><a class="btn ghost" href="#/grocery/pantry/' + ws + '">View pantry</a></div></div></section>';
+      return;
+    }
     const shown = rows.filter((r) => !(f.hideHave && r.need === 0));
     const byAisle = U.groupBy(shown, (r) => r.aisle || 'pantry');
     const checked = rows.filter((r) => g.items[r.key]).length;
@@ -67,6 +72,8 @@
       '<div class="btn-row end"><button class="btn small ghost" data-action="print">' + UI.icon('print') + ' Print</button><button class="btn small ghost" data-action="g-custom" data-week="' + ws + '">' + UI.icon('plus') + ' Add item</button>' + (checked ? '<button class="btn small" data-action="g-stock" data-week="' + ws + '">Add checked to pantry</button><button class="btn small ghost" data-action="g-uncheck" data-week="' + ws + '">Uncheck all</button>' : '') + '</div></div></section>' +
       (!items.length && !foods.length && !(g.custom || []).length ? UI.empty('Nothing on the list', 'The list is built from this week’s menu. Generate a menu or add items yourself.', '<a class="btn primary" href="#/menu/' + ws + '">Open Weekly Menu</a> <button class="btn" data-action="g-custom" data-week="' + ws + '">Add item</button>') :
         '<section class="card print-area"><div class="card-head"><h2>Shopping list</h2><span class="muted small">' + checked + ' of ' + rows.length + ' checked</span></div>' +
+        '<div class="g-progress no-print" role="progressbar" aria-label="Items checked" aria-valuemin="0" aria-valuemax="' + rows.length + '" aria-valuenow="' + checked + '"><span style="width:' + (rows.length ? Math.round(checked / rows.length * 100) : 0) + '%"></span></div>' +
+        '<div class="btn-row no-print"><button class="btn primary small" data-action="g-done" data-week="' + ws + '">' + UI.icon('check') + ' Done shopping</button></div>' +
         '<p class="small">Estimated cost: <b>' + (priced.length ? U.money(U.sum(priced)) : '—') + '</b>' + (priced.length < needed ? ' <span class="muted">(' + priced.length + ' of ' + needed + ' items have a price you entered — <a href="#/grocery/prices/' + ws + '">add prices</a>; no store prices are guessed)</span>' : '') + ' · Weekly budget: ' + U.money(S().profile.groceryBudget) + '</p>' +
         Object.keys(D.AISLES).filter((a) => byAisle[a]).map((a) => '<h3 class="slot-h">' + D.AISLES[a] + '</h3><ul class="glist">' + byAisle[a].sort((x, y) => x.name.localeCompare(y.name)).map((r) => {
           const ck = !!g.items[r.key];
@@ -104,6 +111,21 @@
   };
   A['g-custom-save'] = function (form) { const fd = UI.formData(form); if (!fd.name.trim()) return UI.toast('Enter an item name.', { type: 'warn' }); UI.closeModal(); SP.App.commit('Item added', (s) => { gstate(s, form.dataset.week).custom.push({ id: U.uid('gc'), name: fd.name.trim(), qty: fd.qty.trim(), aisle: fd.aisle, price: U.num(fd.price) }); }); };
   A['g-custom-del'] = (el) => SP.App.commit('Item removed', (s) => { const g = gstate(s, el.dataset.week); g.custom = g.custom.filter((c) => c.id !== el.dataset.id); delete g.items['custom|' + el.dataset.id]; }, { undo: true });
+  A['g-done'] = function (el) {
+    const ws = el.dataset.week; const g = S().grocery[ws] || { items: {} }; const n = Object.keys(g.items || {}).length;
+    UI.modal({ title: 'Done shopping?', size: 'small', body: '<p>This clears the shopping list for this week so it doesn’t stay on your screen. You can bring it back later, and it comes back when you generate a new menu.</p>' +
+      (n ? '<label class="check"><input type="checkbox" id="g-done-stock" checked><span>Add the ' + n + ' checked item' + (n === 1 ? '' : 's') + ' to my pantry first</span></label>' : ''),
+      footer: '<button class="btn ghost" data-close>Cancel</button><button class="btn primary" data-action="g-done-ok" data-week="' + ws + '">Clear list</button>' });
+  };
+  A['g-done-ok'] = function (el) {
+    const ws = el.dataset.week; const box = document.getElementById('g-done-stock'); const stock = box && box.checked;
+    const g0 = S().grocery[ws] || { items: {} };
+    const toAdd = stock ? N.aggregate(planItems(ws, 'week')).filter((r) => g0.items[r.key] && r.amount !== null).map((r) => ({ name: r.name, qty: U.round(Math.max(0, r.amount - N.pantryAmount(r)), 1), unit: r.unit || 'each', aisle: r.aisle })).filter((x) => x.qty > 0) : [];
+    UI.closeModal();
+    SP.App.commit('Shopping done', (s) => { toAdd.forEach((x) => addPantry(s, x)); const g = gstate(s, ws); g.done = new Date().toISOString(); g.items = {}; g.custom = []; },
+      { undo: true, toast: 'List cleared' + (toAdd.length ? ' · ' + toAdd.length + ' item' + (toAdd.length === 1 ? '' : 's') + ' added to your pantry' : '') });
+  };
+  A['g-restore'] = (el) => SP.App.commit('List restored', (s) => { delete gstate(s, el.dataset.week).done; }, { undo: true, toast: 'Shopping list is back' });
   A['g-stock'] = async function (el) {
     const ws = el.dataset.week; const g = S().grocery[ws]; const rows = N.aggregate(planItems(ws, ui().scope));
     const toAdd = rows.filter((r) => g.items[r.key] && r.amount !== null).map((r) => ({ name: r.name, qty: U.round(Math.max(0, r.amount - N.pantryAmount(r)), 1), unit: r.unit || 'each', aisle: r.aisle })).filter((x) => x.qty > 0);
