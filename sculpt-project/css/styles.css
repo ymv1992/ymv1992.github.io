@@ -478,3 +478,5 @@ html[data-theme="dark"] .toast { background: #F8E8EE; color: #2A1A20; }
 .g-progress { height: .45rem; background: var(--line); border-radius: 999px; overflow: hidden; margin: .2rem 0 .7rem; }
 .g-progress span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 .glist .check { min-height: 2.2rem; } /* bigger tap targets in the store */
+.done-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; margin-top: 1rem; }
+.done-bar p { margin: .2rem 0 0; }

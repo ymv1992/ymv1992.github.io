@@ -29,8 +29,7 @@
       settings: {
         theme: 'light', activityFactor: 1.55, tolerancePct: 10, fiberTracking: true, hydrationTracking: true, cycleTracking: false,
         rotation: { fav: 60, mid: 20, fresh: 20 }, planMode: 'balanced', defaultCooldownDays: 7,
-        groceryAfterGen: true,
-        planOptions: { repeatBreakfast: true, repeatLunch: true, varyDinners: true, lowCost: false, minimizeWaste: true, usePantry: true, snacks: true, prePost: false, desserts: true },
+        planOptions: { repeatBreakfast: true, repeatLunch: true, repeatDinner: true, repeatSnack: true, varyDinners: true, lowCost: false, minimizeWaste: true, usePantry: true, snacks: true, prePost: false, desserts: true },
         blocks: { A: [0, 1, 2], B: [3, 4, 5, 6] },
         commute: { fridge: false, insulatedBag: true, microwave: true }
       },
