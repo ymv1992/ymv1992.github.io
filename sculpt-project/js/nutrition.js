@@ -462,7 +462,7 @@
     if (fam === 'volume' && ingr && ingr.density) grams = amount * ingr.density;
     const each = grams !== null ? N.eachFor(row.norm || U.norm(row.name), ingr) : null;
     if (grams !== null && grams > LB * 12) return '<span class="muted">check the recipe — the amount it lists looks wrong</span>'; // PDF parse slips like "56 lb" of muffins
-    if (fam === 'count') { const n = Math.ceil(amount - 0.1); n = Math.max(1, n); const u = row.unit && row.unit !== 'each' ? row.unit + (n > 1 && !/s$/.test(row.unit) ? 's' : '') : ''; return n + (u ? ' ' + u : ''); } // buy whole items: 6½ wedges → 7
+    if (fam === 'count') { let n = Math.ceil(amount - 0.1); n = Math.max(1, n); const u = row.unit && row.unit !== 'each' ? row.unit + (n > 1 && !/s$/.test(row.unit) ? 's' : '') : ''; return n + (u ? ' ' + u : ''); } // buy whole items: 6½ wedges → 7
     if (each && grams > 0) {
       const n = Math.max(1, Math.ceil(grams / each.g - 0.25)); // round up, but don't buy a whole extra for a sliver
       return 'about ' + n + ' ' + (n === 1 ? each.one : each.many) + (grams >= OZ * 2 && each.one.indexOf('(') < 0 ? ' <small class="muted">(' + N.shopWeight(grams) + ')</small>' : '');

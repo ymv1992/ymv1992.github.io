@@ -102,6 +102,8 @@
       if (s.grocery[ws]) { delete s.grocery[ws].done; s.grocery[ws].items = {}; } // a new menu means a new shopping list
     }, { undo: true, toast: 'Menu generated. Review it and make changes, then tap “Done — see grocery list”.' });
   };
+  // falls back to the shopping list page if the grocery module hasn't loaded yet
+  A['see-grocery'] = (el) => (SP.Grocery && SP.Grocery.showSummary ? SP.Grocery.showSummary(el.dataset.week) : SP.App.go('grocery/list/' + el.dataset.week));
   A['plan-blank'] = (el) => SP.App.commit('Blank week', (s) => { Plan.ensure(s, el.dataset.week); });
   A['lock-all'] = (el) => SP.App.commit(el.dataset.v === '1' ? 'Locked all' : 'Unlocked all', (s) => { Plan.items(s.plans[el.dataset.week]).forEach((x) => { x.item.locked = el.dataset.v === '1'; }); });
   A['copy-week'] = async function (el) {

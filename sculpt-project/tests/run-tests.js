@@ -116,6 +116,8 @@ test('shopping amounts use whole items and US weights', () => {
   assert.strictEqual(a('Chicken breast, raw', 882), 'about 2 lb');
   assert.strictEqual(a('Black pepper', 2), 'a small amount');
   assert.strictEqual(a('Ground beef', 128), '5 oz');
+  assert.strictEqual(N.shopAmount(6.5, { family: 'count', unit: 'wedge', name: 'Cheese wedge', norm: 'cheese wedge' }), '7 wedges');
+  assert.strictEqual(N.shopAmount(1, { family: 'count', unit: 'each', name: 'Bagel', norm: 'bagel' }), '1');
   assert.ok(!/\bg\)|\d g\b/.test(a('Greek yogurt', 443)));
 });
 
