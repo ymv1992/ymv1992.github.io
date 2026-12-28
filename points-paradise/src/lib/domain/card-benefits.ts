@@ -7,7 +7,7 @@
 import type { CardType } from './constants'
 
 /** When this list was last checked against public reporting (YYYY-MM-DD). */
-export const BENEFITS_CHECKED = '2026-12-21'
+export const BENEFITS_CHECKED = '2026-12-28'
 
 export interface CardBenefits {
   annualFeeUsd: number | null
@@ -33,12 +33,20 @@ const SOURCES = {
   businessEditOmaat: { label: 'One Mile at a Time: Reserve for Business hotel credit and ad cap', url: 'https://onemileatatime.com/news/sapphire-reserve-business-bigger-hotel-credit-bonus-category-cap/' },
   businessReview: { label: 'Frequent Miler: Sapphire Reserve for Business review', url: 'https://frequentmiler.com/chase-sapphire-reserve-for-business%E2%84%A0-credit-card-review/' },
   newPartners: { label: 'NerdWallet: Chase adds Qantas and Cathay Pacific', url: 'https://www.nerdwallet.com/travel/news/chase-transfer-partners-cathay-qantas' },
+  referralTpg: { label: 'The Points Guy: Sapphire referral rules change in 2027', url: 'https://thepointsguy.com/credit-cards/sapphire-referral-rules-2027' },
+  referralFm: { label: 'Frequent Miler: Sapphire referral restrictions from 1/7/27', url: 'https://frequentmiler.com/chase-adding-referral-restrictions-to-sapphire-cards-from-1-7-27/' },
   editHomesTpg: { label: 'The Points Guy: The Edit adds 10,000 vacation homes', url: 'https://thepointsguy.com/news/chase-travel-the-edit-adds-vacation-homes' },
   editHomesVftw: {
     label: 'View from the Wing: vacation homes in The Edit from 2027',
     url: 'https://viewfromthewing.com/chase-adds-10000-vacation-homes-to-the-edit-in-2027-use-your-hotel-credits-but-no-points-boost/',
   },
 } as const
+
+/** Refer-a-friend change for the personal Sapphire cards (reported December 2026). */
+const REFERRAL_RULE: CardBenefits['perks'][number] = {
+  what: "Refer a friend: from January 7, 2027, referral points are paid only when the person you refer doesn't already have a Sapphire card",
+  isNew: true,
+}
 
 /** Partners added for every Ultimate Rewards card (reported Nov 18, 2026). */
 const NEW_PARTNERS = 'New since November 18, 2026: Cathay Pacific Asia Miles and Qantas Frequent Flyer, both 1:1.'
@@ -67,9 +75,10 @@ export const CARD_BENEFITS: Partial<Record<CardType, CardBenefits>> = {
       { what: 'Up to $120 statement credit for Global Entry, TSA PreCheck or NEXUS' },
       { what: 'Apple TV free for a year when activated by December 31, 2026' },
       { what: 'Trip delay, trip cancellation and baggage delay coverage when you pay with the card' },
+      REFERRAL_RULE,
     ],
     transfers: ['World of Hyatt is 4:3 (1,000 Chase points → 750 Hyatt points) since October 1, 2026. Other partners stay 1:1.', NEW_PARTNERS],
-    sources: [SOURCES.chaseNewsPreferred, SOURCES.forbesPreferred, SOURCES.nerdwalletPreferred, SOURCES.hyatt, SOURCES.newPartners],
+    sources: [SOURCES.chaseNewsPreferred, SOURCES.forbesPreferred, SOURCES.nerdwalletPreferred, SOURCES.hyatt, SOURCES.newPartners, SOURCES.referralTpg, SOURCES.referralFm],
   },
   sapphire_reserve: {
     annualFeeUsd: 795,
@@ -83,9 +92,20 @@ export const CARD_BENEFITS: Partial<Record<CardType, CardBenefits>> = {
         isNew: true,
       },
       { what: 'Airport lounges: Priority Pass and Chase Sapphire Lounges' },
+      REFERRAL_RULE,
     ],
     transfers: ['World of Hyatt stays 1:1 on Reserve cards.', NEW_PARTNERS],
-    sources: [SOURCES.reserveCredits, SOURCES.reserveEditDoc, SOURCES.reserveReview, SOURCES.editHomesTpg, SOURCES.editHomesVftw, SOURCES.hyatt, SOURCES.newPartners],
+    sources: [
+      SOURCES.reserveCredits,
+      SOURCES.reserveEditDoc,
+      SOURCES.reserveReview,
+      SOURCES.editHomesTpg,
+      SOURCES.editHomesVftw,
+      SOURCES.hyatt,
+      SOURCES.newPartners,
+      SOURCES.referralTpg,
+      SOURCES.referralFm,
+    ],
   },
   sapphire_reserve_business: {
     annualFeeUsd: 795,
